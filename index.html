@@ -1,11 +1,117 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>العزابة الشرفاء</title><style>body{font-family:system-ui;background:#f6f2ea;margin:0;color:#222}header{background:#14532d;color:#fff;padding:28px;text-align:center}main{max-width:900px;margin:auto;padding:18px}.card{background:#fff;padding:18px;border-radius:14px;margin:14px 0;box-shadow:0 2px 10px #0002}input,select,textarea,button{width:100%;padding:12px;margin:6px 0;border:1px solid #ccc;border-radius:9px;box-sizing:border-box}button{background:#14532d;color:#fff;font-weight:bold;cursor:pointer}.badge{background:#dcfce7;padding:4px 9px;border-radius:20px}</style></head><body><header><h1>💍 العزابة الشرفاء</h1><p>طلبات زواج شرعية باحترام وخصوصية</p></header><main><section class="card"><h2>أضف طلبك</h2><select id="type"><option>عريس يبحث عن عروسة</option><option>عروسة تبحث عن عريس</option></select><input id="name" placeholder="الاسم أو الكنية"><input id="age" type="number" placeholder="العمر"><input id="city" placeholder="المدينة"><input id="job" placeholder="المهنة"><textarea id="about" placeholder="نبذة وشروطك"></textarea><button onclick="add()">إرسال الطلب</button><p id="msg"></p></section><section class="card"><h2>الطلبات المعتمدة</h2><input id="q" placeholder="ابحث بالمدينة" oninput="render()"><div id="list">جارٍ التحميل…</div></section></main><script>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>العزابة الشرفاء | طلبات زواج بالحلال</title>
+<meta name="description" content="منصة سودانية محترمة لطلبات الزواج الشرعي، تُراجع الطلبات قبل نشرها.">
+<style>
+:root{--green:#14532d;--green2:#1b7a43;--gold:#c99a2c;--bg:#f7f3ea;--card:#fff;--text:#1f2937;--muted:#6b7280;--danger:#b91c1c;--ok:#166534}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+header{background:linear-gradient(135deg,var(--green),#0b3d20);color:#fff;text-align:center;padding:44px 18px 38px;border-bottom:5px solid var(--gold)}
+header .ring{font-size:42px}header h1{margin:6px 0;font-size:clamp(30px,6vw,48px)}header p{margin:4px auto;max-width:640px;color:#e7f5ec}
+.steps{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}.steps span{background:#ffffff22;border:1px solid #ffffff44;padding:6px 14px;border-radius:999px;font-size:14px}
+main{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+section{background:var(--card);border-radius:18px;padding:22px;margin:18px 0;box-shadow:0 4px 24px rgba(0,0,0,.07)}
+h2{margin:0 0 6px;color:var(--green)}.hint{color:var(--muted);margin:0 0 16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.full{grid-column:1/-1}
+label{display:block;font-weight:700;margin-bottom:5px}label small{color:var(--danger)}
+input,select,textarea{width:100%;padding:13px 14px;border:1.5px solid #d1d5db;border-radius:11px;font:inherit;background:#fff}textarea{min-height:110px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:3px solid #bbf7d0;border-color:var(--green2)}
+.err{display:none;color:var(--danger);font-size:14px;margin-top:4px}.invalid{border-color:var(--danger)!important}
+button{font:inherit;font-weight:800;border:0;border-radius:11px;padding:14px 22px;cursor:pointer;background:var(--green);color:#fff;width:100%}button:hover{background:var(--green2)}button:disabled{opacity:.6;cursor:wait}
+.msg{display:none;border-radius:11px;padding:14px;margin-top:14px}.msg.ok{display:block;background:#dcfce7;color:var(--ok)}.msg.bad{display:block;background:#fee2e2;color:var(--danger)}
+.filters{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.req{border:1px solid #e5e7eb;border-radius:15px;padding:17px;background:#fffdf7}.req h3{margin:8px 0 4px}.req p{margin:4px 0;color:#374151}
+.badge{display:inline-block;background:#dcfce7;color:var(--ok);font-weight:700;font-size:13px;padding:3px 11px;border-radius:999px}
+.state{text-align:center;color:var(--muted);padding:34px 12px}.state button{width:auto;margin-top:10px;background:#fff;color:var(--green);border:2px solid var(--green)}
+.spin{width:34px;height:34px;border:4px solid #d1fae5;border-top-color:var(--green);border-radius:50%;margin:0 auto 12px;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+footer{text-align:center;color:var(--muted);padding:22px;font-size:14px}
+@media(max-width:640px){.grid,.filters{grid-template-columns:1fr}section{padding:17px}header{padding:32px 14px}}
+</style>
+</head>
+<body>
+<header>
+<div class="ring">💍</div>
+<h1>العزابة الشرفاء</h1>
+<p>طلبات زواج بالحلال، باحترام وخصوصية. يا هلا بيك — اكتب طلبك بصورة واضحة، وطلبك بيمشي للمراجعة أول قبل ما يظهر للناس.</p>
+<div class="steps"><span>١. املأ الطلب</span><span>٢. نراجعه</span><span>٣. يظهر بعد الاعتماد</span></div>
+</header>
+<main>
+<section aria-labelledby="formTitle">
+<h2 id="formTitle">أضف طلبك</h2>
+<p class="hint">الخانات المعلّمة بـ <b>*</b> مطلوبة. ما تكتب رقم تلفونك أو بيانات حساسة في النبذة.</p>
+<form id="reqForm" novalidate>
+<div class="grid">
+<div><label for="fType">نوع الطلب <small>*</small></label><select id="fType"><option value="عريس يبحث عن عروسة">عريس يبحث عن عروسة</option><option value="عروسة تبحث عن عريس">عروسة تبحث عن عريس</option></select></div>
+<div><label for="fName">الاسم أو الكنية <small>*</small></label><input id="fName" maxlength="60" placeholder="مثال: أبو محمد" autocomplete="name"><div class="err" id="eName">اكتب الاسم أو الكنية (حرفين على الأقل).</div></div>
+<div><label for="fAge">العمر <small>*</small></label><input id="fAge" type="number" min="18" max="80" inputmode="numeric" placeholder="مثال: 29"><div class="err" id="eAge">العمر لازم يكون بين 18 و80 سنة.</div></div>
+<div><label for="fCity">المدينة <small>*</small></label><input id="fCity" maxlength="60" placeholder="مثال: أم درمان"><div class="err" id="eCity">اكتب مدينتك.</div></div>
+<div class="full"><label for="fJob">الشغل / المهنة <small>*</small></label><input id="fJob" maxlength="80" placeholder="مثال: معلم، تاجر، مهندس…"><div class="err" id="eJob">اكتب شغلك أو مهنتك.</div></div>
+<div class="full"><label for="fAbout">نبذة عنك وشروطك <small>*</small></label><textarea id="fAbout" maxlength="600" placeholder="عرّف بنفسك باختصار، واكتب أهم الشروط البتفتش عنها…"></textarea><div class="err" id="eAbout">اكتب نبذة واضحة (10 أحرف على الأقل).</div></div>
+</div>
+<button id="submitBtn" type="submit" style="margin-top:16px">إرسال الطلب للمراجعة</button>
+<div class="msg" id="formMsg" role="status"></div>
+</form>
+</section>
+<section aria-labelledby="listTitle">
+<h2 id="listTitle">الطلبات المعتمدة</h2>
+<p class="hint" id="countHint">دي الطلبات الراجعناها واعتمدناها للنشر.</p>
+<div class="filters">
+<input id="q" type="search" placeholder="🔎 ابحث بالمدينة…" aria-label="ابحث بالمدينة">
+<select id="typeFilter" aria-label="تصفية حسب نوع الطلب"><option value="">كل الأنواع</option><option value="عريس يبحث عن عروسة">عريس يبحث عن عروسة</option><option value="عروسة تبحث عن عريس">عروسة تبحث عن عريس</option></select>
+</div>
+<div id="list"><div class="state"><div class="spin"></div>جارٍ تحميل الطلبات المعتمدة…</div></div>
+</section>
+</main>
+<footer>العزابة الشرفاء — الزواج بالحلال، والاحترام أولاً 🌿</footer>
+<script>
 const SUPABASE_URL='https://cwlyidjknrxxjvripjuf.supabase.co';
 const SUPABASE_KEY='sb_publishable_R4FAs8Rs3Fz6gC_TllBv8Q_R10Z88cz';
 const HEADERS={'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Content-Type':'application/json'};
+const $=id=>document.getElementById(id);
 let items=[];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function load(){try{const r=await fetch(SUPABASE_URL+'/rest/v1/marriage_requests?select=*&status=eq.approved&order=created_at.desc',{headers:HEADERS});if(!r.ok)throw new Error(await r.text());items=await r.json();render();}catch(e){list.textContent='تعذر تحميل الطلبات حالياً.';}}
-function render(){const s=q.value.trim();const f=items.filter(x=>!s||String(x.city||'').includes(s)||String(x.name||'').includes(s));list.innerHTML=f.length?f.map(x=>`<article class="card"><span class="badge">${esc(x.type)}</span><h3>${esc(x.name)} — ${esc(x.age)} سنة</h3><p>📍 ${esc(x.city)} | 💼 ${esc(x.job)}</p><p>${esc(x.about)}</p></article>`).join(''):'لا توجد طلبات معتمدة بعد.';}
-async function add(){if(!name.value.trim()||!age.value||!city.value.trim()){msg.textContent='املأ الاسم والعمر والمدينة.';return;}msg.textContent='جارٍ الإرسال…';try{const r=await fetch(SUPABASE_URL+'/rest/v1/marriage_requests',{method:'POST',headers:{...HEADERS,'Prefer':'return=minimal'},body:JSON.stringify({type:type.value,name:name.value.trim(),age:+age.value,city:city.value.trim(),job:job.value.trim(),about:about.value.trim(),status:'pending'})});if(!r.ok)throw new Error(await r.text());msg.textContent='تم إرسال طلبك بنجاح، وسيظهر بعد الاعتماد ✅';name.value=age.value=city.value=job.value=about.value='';}catch(e){msg.textContent='حدث خطأ أثناء الإرسال، حاول مرة أخرى.';}}
+async function fetchTimeout(url,opts={},ms=15000){const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),ms);try{return await fetch(url,{...opts,signal:ctl.signal});}finally{clearTimeout(t);}}
+async function load(){
+ $('list').innerHTML='<div class="state"><div class="spin"></div>جارٍ تحميل الطلبات المعتمدة…</div>';
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/marriage_requests?select=id,type,name,age,city,job,about,status,created_at&status=eq.approved&order=created_at.desc',{headers:HEADERS});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  items=await r.json();render();
+ }catch(e){
+  $('list').innerHTML='<div class="state">⚠️ ما قدرنا نحمّل الطلبات هسي. اتأكد من النت وحاول تاني.<br><button type="button" onclick="load()">إعادة المحاولة</button></div>';
+  $('countHint').textContent='حدث خطأ أثناء التحميل.';
+ }
+}
+function render(){
+ const s=$('q').value.trim(),t=$('typeFilter').value;
+ const f=items.filter(x=>(!t||x.type===t)&&(!s||String(x.city||'').includes(s)));
+ $('countHint').textContent=items.length?('عدد الطلبات المعتمدة: '+items.length+(f.length!==items.length?' — الظاهرة بعد التصفية: '+f.length:'')):'لسه ما في طلبات معتمدة منشورة.';
+ $('list').innerHTML=f.length?'<div class="cards">'+f.map(x=>'<article class="req"><span class="badge">'+esc(x.type)+'</span><h3>'+esc(x.name)+' — '+esc(x.age)+' سنة</h3><p>📍 '+esc(x.city)+'</p><p>💼 '+esc(x.job)+'</p><p>'+esc(x.about)+'</p></article>').join('')+'</div>'
+  :'<div class="state">'+(items.length?'ما لقينا طلبات مطابقة لبحثك. جرّب مدينة تانية أو غيّر نوع الطلب.':'لسه ما في طلبات معتمدة. كن أول من يرسل طلبه، وبعد المراجعة حيظهر هنا إن شاء الله.')+'</div>';
+}
+function check(id,errId,ok){$(id).classList.toggle('invalid',!ok);$(errId).style.display=ok?'none':'block';return ok;}
+$('reqForm').addEventListener('submit',async ev=>{
+ ev.preventDefault();
+ const name=$('fName').value.trim(),age=Number($('fAge').value),city=$('fCity').value.trim(),job=$('fJob').value.trim(),about=$('fAbout').value.trim();
+ const ok=[check('fName','eName',name.length>=2),check('fAge','eAge',Number.isInteger(age)&&age>=18&&age<=80),check('fCity','eCity',city.length>=2),check('fJob','eJob',job.length>=2),check('fAbout','eAbout',about.length>=10)].every(Boolean);
+ const msg=$('formMsg');
+ if(!ok){msg.className='msg bad';msg.textContent='راجع الخانات المعلّمة بالأحمر وكمل الناقص.';document.querySelector('.invalid')?.focus();return;}
+ const btn=$('submitBtn');btn.disabled=true;btn.textContent='جارٍ إرسال طلبك…';msg.className='msg';msg.textContent='';
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/marriage_requests',{method:'POST',headers:{...HEADERS,'Prefer':'return=minimal'},body:JSON.stringify({type:$('fType').value,name,age,city,job,about,status:'pending'})});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  ev.target.reset();
+  msg.className='msg ok';msg.textContent='✅ وصلنا طلبك، جزاك الله خير. طلبك هسي في المراجعة (pending)، وحيظهر في قائمة الطلبات المعتمدة بعد اعتماده إن شاء الله — ما حيظهر مباشرة.';
+ }catch(e){
+  msg.className='msg bad';msg.textContent='⚠️ ما قدرنا نرسل طلبك هسي. اتأكد من النت وحاول مرة تانية، وبياناتك لسه موجودة في النموذج.';
+ }finally{btn.disabled=false;btn.textContent='إرسال الطلب للمراجعة';}
+});
+$('q').addEventListener('input',render);
+$('typeFilter').addEventListener('change',render);
 load();
-</script></body></html>
+</script>
+</body>
+</html>
