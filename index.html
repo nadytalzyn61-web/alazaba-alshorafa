@@ -593,5 +593,61 @@ async function addComment(ev,i){ev.preventDefault();const p=posts[i],input=$('co
  return false;}
 renderComposers();
 </script>
+
+<script>
+/* توثيق الحساب المدفوع */
+let verifiedIds=new Set(),verifiedNames=new Set();
+const VBADGE=' <span class="badge" title="حساب موثّق">✓ موثّق</span>';
+async function loadVerified(){try{
+ const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/profiles?select=id,display_name,is_verified&is_verified=eq.true',{headers:authHeaders()});
+ if(r.ok){const rows=await r.json();verifiedIds=new Set(rows.map(x=>x.id));verifiedNames=new Set(rows.map(x=>x.display_name));}
+}catch(e){}}
+const _postCard=postCard;
+postCard=function(p,i,top){let html=_postCard(p,i,top);
+ if(verifiedIds.has(p.author_id))html=html.replace('<h3>'+esc(p.author_name)+'</h3>','<h3>'+esc(p.author_name)+VBADGE+'</h3>');
+ return html;};
+const _userCard=userCard;
+userCard=function(x,i){let html=_userCard(x,i);
+ if(verifiedNames.has(x.name))html=html.replace(esc(x.name)+' —',esc(x.name)+VBADGE+' —');
+ return html;};
+(function(){
+ const acc=document.querySelector('#view-account .card');
+ const box=document.createElement('div');
+ box.innerHTML=`<hr style="border-color:rgba(245,196,81,.35);margin:22px 0">
+ <h3 style="color:var(--gold2)">✓ توثيق الحساب (غير مجاني)</h3>
+ <p class="hint">التوثيق خدمة <b>مدفوعة</b>: السعر وطريقة الدفع بتحددها الإدارة، وما في دفع داخل التطبيق هسي. أرسل طلب التوثيق هنا، وبعدها تواصل مع الإدارة لإتمام الدفع، والإدارة بتعتمد التوثيق بعد التأكد من الدفع. علامة <b>✓ موثّق</b> حتظهر جنب اسمك في ملفك ومنشوراتك.</p>
+ <div id="verifStatus"></div>
+ <form id="verifForm"><div class="field"><textarea id="verifReason" maxlength="500" placeholder="ليه داير توثّق حسابك؟ واكتب وسيلة تواصل للإدارة (اختياري)…"></textarea><span class="ico">✓</span></div>
+ <button class="submit" type="submit">طلب توثيق الحساب ✓</button><div class="msg" id="verifMsg"></div></form>`;
+ acc.appendChild(box);
+ $('verifForm').addEventListener('submit',requestVerification);
+ const setCard=document.querySelector('#view-settings .card');
+ if(setCard){const d=document.createElement('div');d.className='setrow';d.innerHTML='<div><b>✓ توثيق الحساب</b><br><small class="hint">خدمة مدفوعة — السعر تحدده الإدارة</small></div><button class="back" style="margin:0" onclick="go(\'account\')">طلب التوثيق</button>';setCard.appendChild(d);}
+ loadVerified().then(()=>{loadPosts();render();renderVerifStatus();});
+})();
+async function renderVerifStatus(){const el=$('verifStatus');if(!el)return;
+ if(myProfile&&myProfile.is_verified){el.innerHTML='<p><span class="badge">✓ حسابك موثّق</span></p>';return;}
+ if(!session||!session.user){el.innerHTML='<p class="hint">سجّل دخولك أول عشان تطلب التوثيق.</p>';return;}
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/verification_requests?select=status,created_at&user_id=eq.'+session.user.id+'&order=created_at.desc&limit=1',{headers:authHeaders()});
+  const rows=r.ok?await r.json():[];
+  el.innerHTML=rows.length?'<p>حالة آخر طلب توثيق: <span class="badge">'+esc(rows[0].status==='pending'?'⏳ قيد المراجعة — تواصل مع الإدارة للدفع':rows[0].status==='approved'?'✓ معتمد':'مرفوض')+'</span></p>':'';
+ }catch(e){}
+}
+async function requestVerification(ev){ev.preventDefault();const msg=$('verifMsg');
+ if(!session||!session.user){msg.className='msg bad';msg.textContent='سجّل دخولك أول عشان تطلب التوثيق.';return;}
+ const reason=$('verifReason').value.trim();
+ if(reason.length<5){msg.className='msg bad';msg.textContent='اكتب سبب طلب التوثيق.';return;}
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/verification_requests',{method:'POST',headers:{...authHeaders(),'Prefer':'return=minimal'},body:JSON.stringify({user_id:session.user.id,display_name:myName(),reason,status:'pending'})});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  $('verifReason').value='';msg.className='msg ok';msg.textContent='✅ وصل طلب التوثيق وهو قيد المراجعة. التوثيق مدفوع: تواصل مع الإدارة لمعرفة السعر وطريقة الدفع، وحيتفعّل بعد تأكيد الدفع.';renderVerifStatus();
+ }catch(e){msg.className='msg bad';msg.textContent='⚠️ ما قدرنا نرسل طلب التوثيق هسي.';}
+}
+const _renderAuth=renderAuth;
+renderAuth=function(){_renderAuth();renderVerifStatus();
+ const box=$('authBox');
+ if(box&&myProfile&&myProfile.is_verified&&session)box.insertAdjacentHTML('afterbegin','<p><span class="badge">✓ موثّق</span></p>');};
+</script>
 </body>
 </html>
