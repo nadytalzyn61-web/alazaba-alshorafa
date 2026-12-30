@@ -790,5 +790,206 @@ async function sendLiveMessage(ev){ev.preventDefault();const msg=$('liveChatMsg'
  }catch(e){msg.className='msg bad';msg.textContent='⚠️ ما قدرنا نرسل رسالتك هسي.';}
 }
 </script>
+
+<script>
+/* دردشة خاصة + مكالمات WebRTC + صور الدردشة */
+let friends=[],currentFriend=null,dmTimer=null,pc=null,localStream=null,currentCall=null,callTimer=null,seenSignals=new Set(),incomingTimer=null;
+function signedUrl(bucket,path){return fetchTimeout(SUPABASE_URL+'/storage/v1/object/sign/'+bucket+'/'+path,{method:'POST',headers:authHeaders(),body:JSON.stringify({expiresIn:3600})}).then(r=>r.ok?r.json():null).then(d=>d&&d.signedURL?SUPABASE_URL+'/storage/v1'+d.signedURL:null).catch(()=>null);}
+async function uploadChatImage(bucket,prefix,file){
+ if(!file.type.startsWith('image/'))throw new Error('الملف لازم يكون صورة');
+ if(file.size>5*1024*1024)throw new Error('الصورة أكبر من ٥ ميجا');
+ const path=prefix+'/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+ const r=await fetchTimeout(SUPABASE_URL+'/storage/v1/object/'+bucket+'/'+path,{method:'POST',headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+session.access_token,'Content-Type':file.type,'x-upsert':'false'},body:file},30000);
+ if(!r.ok)throw new Error('رفع الصورة فشل HTTP '+r.status);
+ return path;}
+function previewImage(input,imgId){const f=input.files[0],img=$(imgId);if(!f){img.style.display='none';return;}
+ if(!f.type.startsWith('image/')||f.size>5*1024*1024){alert('اختر صورة أقل من ٥ ميجا.');input.value='';img.style.display='none';return;}
+ img.src=URL.createObjectURL(f);img.style.display='block';}
+async function hydrateImages(scope){
+ for(const img of document.querySelectorAll(scope+' img[data-bucket]')){
+  if(img.dataset.done)continue;img.dataset.done='1';
+  const url=await signedUrl(img.dataset.bucket,img.dataset.path);
+  if(url){img.src=url;img.onclick=()=>window.open(url,'_blank');}else img.alt='تعذر تحميل الصورة';
+ }}
+(function(){
+ const tiles=document.querySelector('.tiles');
+ const t=document.createElement('button');t.className='tile';t.innerHTML='<span class="ti">💬</span>دردشة خاصة';t.onclick=()=>go('dm');tiles.insertBefore(t,tiles.firstChild);
+ const dm=document.querySelector('#drawer .menu');
+ const b=document.createElement('button');b.className='row';b.textContent='💬 دردشة خاصة ومكالمات';b.onclick=()=>go('dm');dm.insertBefore(b,dm.firstChild);
+ const main=document.querySelector('main');
+ const dv=document.createElement('div');dv.className='view';dv.id='view-dm';
+ dv.innerHTML=`<section class="card"><h2>💬 الدردشة الخاصة</h2><p class="hint">دردش مع صديقك المسجل، واتصل بيه صوتي أو مرئي من داخل المحادثة. الحسابات العامة بس بتظهر هنا.</p><div id="friendList"><div class="state"><div class="spin"></div>جارٍ تحميل الأصدقاء…</div></div></section>`;main.appendChild(dv);
+ const cv=document.createElement('div');cv.className='view';cv.id='view-dm-chat';
+ cv.innerHTML=`<section class="card"><button class="back" onclick="go('dm')">→ رجوع للأصدقاء</button>
+ <h2 id="dmTitle" style="margin-top:14px">💬 محادثة</h2>
+ <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0"><button class="back" style="margin:0" onclick="startCall('audio')">📞 اتصال صوتي</button><button class="back" style="margin:0" onclick="startCall('video')">📹 اتصال مرئي</button></div>
+ <div id="callBox"></div>
+ <div id="dmBox" class="chatbox"><div class="state"><div class="spin"></div>جارٍ تحميل الرسائل…</div></div>
+ <img id="dmPreview" style="display:none;max-width:220px;border-radius:14px;margin:10px 0;border:2px solid var(--gold)">
+ <form id="dmForm" class="chatrow" style="grid-template-columns:auto 1fr auto"><label class="back" style="margin:0;cursor:pointer">🖼️<input id="dmImage" type="file" accept="image/*" hidden onchange="previewImage(this,'dmPreview')"></label><input id="dmText" maxlength="1000" placeholder="اكتب رسالتك…" style="padding-inline-start:16px"><button type="submit">إرسال</button></form>
+ <div class="msg" id="dmMsg"></div></section>`;main.appendChild(cv);
+ const cf=$('chatForm');
+ if(cf){const wrap=document.createElement('div');wrap.innerHTML='<label class="back" style="cursor:pointer;display:inline-block">🖼️ صورة في دردشة المجموعة<input id="groupImage" type="file" accept="image/*" hidden onchange="previewImage(this,\'groupPreview\')"></label><img id="groupPreview" style="display:none;max-width:220px;border-radius:14px;margin:10px 0;border:2px solid var(--gold)">';cf.parentElement.insertBefore(wrap,cf);}
+ $('dmForm').addEventListener('submit',sendDm);
+ if(session&&session.user)startIncomingWatch();
+})();
+const _goDm=go;
+go=function(v){if(v!=='dm-chat'&&dmTimer){clearInterval(dmTimer);dmTimer=null;}_goDm(v);if(v==='dm')loadFriends();};
+async function loadFriends(){
+ if(!session||!session.user){$('friendList').innerHTML='<div class="state">سجّل دخولك أول عشان تدردش مع أصدقائك.<br><button type="button" onclick="go(\'account\')">حسابي</button></div>';return;}
+ $('friendList').innerHTML='<div class="state"><div class="spin"></div>جارٍ تحميل الأصدقاء…</div>';
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/profiles?select=id,display_name,city,account_type,is_verified&account_type=eq.public&order=display_name.asc',{headers:authHeaders()});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  friends=(await r.json()).filter(f=>f.id!==session.user.id);
+  $('friendList').innerHTML=friends.length?'<div class="cards">'+friends.map((f,i)=>'<article class="req"><div class="avatar">👤</div><h3>'+esc(f.display_name)+(f.is_verified?VBADGE:'')+'</h3><p>📍 '+esc(f.city||'')+'</p><button class="back" onclick="openDm('+i+')">💬 دردشة واتصال</button></article>').join('')+'</div>'
+   :'<div class="state">لسه ما في أصدقاء بحسابات عامة. لما يسجل ناس تانيين حيظهروا هنا.</div>';
+ }catch(e){$('friendList').innerHTML='<div class="state">⚠️ ما قدرنا نحمّل الأصدقاء هسي.</div>';}
+}
+function openDm(i){currentFriend=friends[i];if(!currentFriend)return;
+ $('dmTitle').textContent='💬 '+currentFriend.display_name;
+ go('dm-chat');loadDm(true);
+ if(dmTimer)clearInterval(dmTimer);
+ dmTimer=setInterval(()=>{if(document.getElementById('view-dm-chat').classList.contains('active'))loadDm(false);},5000);}
+async function loadDm(first){if(!currentFriend||!session)return;
+ if(first)$('dmBox').innerHTML='<div class="state"><div class="spin"></div>جارٍ تحميل الرسائل…</div>';
+ try{
+  const me=session.user.id,fr=currentFriend.id;
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/private_messages?select=id,sender_id,recipient_id,sender_name,message,image_path,created_at&or=(and(sender_id.eq.'+me+',recipient_id.eq.'+fr+'),and(sender_id.eq.'+fr+',recipient_id.eq.'+me+'))&order=created_at.asc&limit=200',{headers:authHeaders()});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const msgs=await r.json();
+  $('dmBox').innerHTML=msgs.length?msgs.map(m=>'<div class="bubble" style="'+(m.sender_id===me?'align-self:flex-start;border-color:var(--glow)':'align-self:flex-end')+'"><b>'+esc(m.sender_name)+'</b>'+(m.image_path?'<br><img data-bucket="chat-images" data-path="'+esc(m.image_path)+'" alt="صورة" style="max-width:240px;width:100%;border-radius:12px;cursor:pointer;margin:6px 0">':'')+'<div>'+esc(m.message)+'</div><small>'+esc(String(m.created_at||'').slice(0,16).replace('T',' '))+'</small></div>').join('')
+   :'<div class="state">لسه ما في رسائل بينكم. ابدأ بالسلام 🌿</div>';
+  hydrateImages('#dmBox');$('dmBox').scrollTop=$('dmBox').scrollHeight;
+ }catch(e){if(first)$('dmBox').innerHTML='<div class="state">⚠️ ما قدرنا نحمّل المحادثة هسي.</div>';}
+}
+async function sendDm(ev){ev.preventDefault();const msg=$('dmMsg'),text=$('dmText').value.trim(),file=$('dmImage').files[0];
+ if(!text&&!file)return;
+ if(hasBad(text)){msg.className='msg bad';msg.textContent='🌿 رسالتك فيها كلام ما مناسب.';return;}
+ try{
+  let imagePath=null;
+  if(file)imagePath=await uploadChatImage('chat-images',session.user.id+'/'+currentFriend.id,file);
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/private_messages',{method:'POST',headers:{...authHeaders(),'Prefer':'return=minimal'},body:JSON.stringify({sender_id:session.user.id,recipient_id:currentFriend.id,sender_name:myName(),message:text||'🖼️ صورة',image_path:imagePath})});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  $('dmText').value='';$('dmImage').value='';$('dmPreview').style.display='none';msg.className='msg';msg.textContent='';loadDm(false);
+ }catch(e){msg.className='msg bad';msg.textContent='⚠️ ما قدرنا نرسل: '+e.message;}
+}
+/* صور دردشة المجموعات: تجاوز الإرسال والتحميل */
+const _loadMessages=loadMessages;
+loadMessages=async function(first){await _loadMessages(first);
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/group_messages?select=id,image_path&group_id=eq.'+currentGroup.id+'&image_path=not.is.null',{headers:authHeaders()});
+  if(!r.ok)return;const rows=await r.json();if(!rows.length)return;
+  const box=$('chatBox');
+  rows.forEach(row=>{if(box.querySelector('[data-mid="'+row.id+'"]'))return;
+   const d=document.createElement('div');d.className='bubble';d.dataset.mid=row.id;
+   d.innerHTML='🖼️<br><img data-bucket="group-chat-images" data-path="'+esc(row.image_path)+'" alt="صورة" style="max-width:240px;width:100%;border-radius:12px;cursor:pointer">';
+   box.appendChild(d);});
+  hydrateImages('#chatBox');box.scrollTop=box.scrollHeight;
+ }catch(e){}};
+sendMessage=async function(ev){ev.preventDefault();if(!currentGroup)return;
+ const name=$('chatName').value.trim(),text=$('chatText').value.trim(),msg=$('chatMsg');
+ const file=$('groupImage')?$('groupImage').files[0]:null;
+ if(name.length<2){msg.className='msg bad';msg.textContent='اكتب اسمك في الدردشة أول.';return;}
+ if(!text&&!file){msg.className='msg bad';msg.textContent='اكتب رسالة أو اختر صورة.';return;}
+ if(hasBad(name+' '+text)){msg.className='msg bad';msg.textContent='🌿 رسالتك فيها كلام ما مناسب.';return;}
+ try{
+  let imagePath=null;
+  if(file){if(!session||!session.user)throw new Error('إرسال الصور بيحتاج تسجيل دخول');
+   imagePath=await uploadChatImage('group-chat-images',currentGroup.id,file);}
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/group_messages',{method:'POST',headers:{...authHeaders(),'Prefer':'return=minimal'},body:JSON.stringify({group_id:currentGroup.id,sender_name:name,message:text||'🖼️ صورة',image_path:imagePath})});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  localStorage.setItem('chatName',name);$('chatText').value='';if($('groupImage'))$('groupImage').value='';if($('groupPreview'))$('groupPreview').style.display='none';
+  msg.className='msg';msg.textContent='';loadMessages(false);
+ }catch(e){msg.className='msg bad';msg.textContent='⚠️ ما قدرنا نرسل: '+e.message;}
+};
+/* مكالمات WebRTC */
+async function sendSignal(type,payload){await fetchTimeout(SUPABASE_URL+'/rest/v1/call_signals',{method:'POST',headers:{...authHeaders(),'Prefer':'return=minimal'},body:JSON.stringify({call_id:currentCall.id,sender_id:session.user.id,signal_type:type,payload})});}
+function setupPc(){
+ pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
+ pc.onicecandidate=e=>{if(e.candidate)sendSignal('ice',e.candidate.toJSON());};
+ pc.ontrack=e=>{const v=$('remoteVideo');if(v)v.srcObject=e.streams[0];};
+ pc.onconnectionstatechange=()=>{const el=$('callStatus');if(el)el.textContent='حالة الاتصال: '+pc.connectionState;};
+ return pc;}
+function callUi(title){
+ $('callBox').innerHTML=`<div class="card" style="margin:0 0 14px"><h3 style="color:var(--gold2)">${esc(title)}</h3><p class="hint" id="callStatus">جارٍ الاتصال…</p>
+ <video id="remoteVideo" autoplay playsinline style="width:100%;border-radius:16px;background:#000;max-height:340px"></video>
+ <video id="localVideo" autoplay muted playsinline style="width:130px;border-radius:12px;background:#000;margin-top:10px"></video>
+ <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+ <button class="back" style="margin:0" onclick="toggleMute()">🔇 كتم/تشغيل المايك</button>
+ <button class="back" style="margin:0" onclick="toggleCam()">📹 إيقاف/تشغيل الكاميرا</button>
+ <button class="back" style="margin:0;border-color:var(--danger);color:var(--danger)" onclick="endCall()">⏹️ إنهاء المكالمة</button></div>
+ <p class="hint">المكالمة مباشرة بين الجهازين (WebRTC + STUN). في الشبكات الصعبة ممكن تحتاج خادم TURN غير متوفر هسي.</p></div>`;}
+async function getMedia(kind){localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:kind==='video'});
+ const v=$('localVideo');if(v)v.srcObject=localStream;
+ localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));}
+async function startCall(kind){
+ if(!session||!session.user){go('account');return;}
+ if(!currentFriend)return;
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/calls',{method:'POST',headers:{...authHeaders(),'Prefer':'return=representation'},body:JSON.stringify({caller_id:session.user.id,callee_id:currentFriend.id,caller_name:myName(),callee_name:currentFriend.display_name,kind,status:'ringing'})});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  currentCall=(await r.json())[0];seenSignals=new Set();
+  callUi((kind==='video'?'📹 مكالمة مرئية':'📞 مكالمة صوتية')+' مع '+currentFriend.display_name);
+  setupPc();await getMedia(kind);
+  const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+  await sendSignal('offer',offer);
+  watchCall();
+ }catch(e){$('callBox').innerHTML='<div class="msg bad" style="display:block">⚠️ ما قدرنا نبدأ المكالمة: '+esc(e.message)+' — اتأكد من إذن الكاميرا/المايك.</div>';cleanupCall(false);}
+}
+function startIncomingWatch(){if(incomingTimer)return;
+ incomingTimer=setInterval(async()=>{
+  if(!session||!session.user||currentCall)return;
+  try{
+   const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/calls?select=*&callee_id=eq.'+session.user.id+'&status=eq.ringing&order=created_at.desc&limit=1',{headers:authHeaders()});
+   if(!r.ok)return;const rows=await r.json();if(!rows.length)return;
+   const call=rows[0];
+   if(Date.now()-new Date(call.created_at).getTime()>90000)return;
+   currentCall=call;seenSignals=new Set();
+   currentFriend={id:call.caller_id,display_name:call.caller_name};
+   $('dmTitle').textContent='💬 '+call.caller_name;go('dm-chat');loadDm(true);
+   $('callBox').innerHTML='<div class="card" style="margin:0 0 14px"><h3 style="color:var(--gold2)">📞 مكالمة واردة من '+esc(call.caller_name)+' ('+(call.kind==='video'?'مرئية 📹':'صوتية 📞')+')</h3><div style="display:flex;gap:10px"><button class="back" style="margin:0" onclick="acceptCall()">✅ قبول</button><button class="back" style="margin:0;border-color:var(--danger);color:var(--danger)" onclick="rejectCall()">❌ رفض</button></div></div>';
+  }catch(e){}
+ },4000);}
+async function acceptCall(){
+ try{
+  await fetchTimeout(SUPABASE_URL+'/rest/v1/calls?id=eq.'+currentCall.id,{method:'PATCH',headers:{...authHeaders(),'Prefer':'return=minimal'},body:JSON.stringify({status:'accepted'})});
+  callUi('📞 مكالمة مع '+currentCall.caller_name);
+  setupPc();await getMedia(currentCall.kind);
+  watchCall();
+ }catch(e){$('callBox').innerHTML='<div class="msg bad" style="display:block">⚠️ ما قدرنا نقبل المكالمة: '+esc(e.message)+'</div>';cleanupCall(true);}
+}
+async function rejectCall(){
+ try{await fetchTimeout(SUPABASE_URL+'/rest/v1/calls?id=eq.'+currentCall.id,{method:'PATCH',headers:{...authHeaders(),'Prefer':'return=minimal'},body:JSON.stringify({status:'rejected',ended_at:new Date().toISOString()})});}catch(e){}
+ cleanupCall(false);$('callBox').innerHTML='<p class="hint">رفضت المكالمة.</p>';}
+function watchCall(){if(callTimer)clearInterval(callTimer);
+ callTimer=setInterval(async()=>{
+  if(!currentCall)return;
+  try{
+   const rc=await fetchTimeout(SUPABASE_URL+'/rest/v1/calls?select=status&id=eq.'+currentCall.id,{headers:authHeaders()});
+   if(rc.ok){const rows=await rc.json();const st=rows[0]&&rows[0].status;
+    if(st==='rejected'||st==='ended'){const el=$('callStatus');if(el)el.textContent=st==='rejected'?'الطرف التاني رفض المكالمة.':'انتهت المكالمة.';cleanupCall(false);return;}}
+   const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/call_signals?select=id,sender_id,signal_type,payload&call_id=eq.'+currentCall.id+'&order=created_at.asc',{headers:authHeaders()});
+   if(!r.ok||!pc)return;
+   for(const s of await r.json()){
+    if(seenSignals.has(s.id)||s.sender_id===session.user.id)continue;
+    seenSignals.add(s.id);
+    if(s.signal_type==='offer'&&!pc.currentRemoteDescription){await pc.setRemoteDescription(s.payload);const ans=await pc.createAnswer();await pc.setLocalDescription(ans);await sendSignal('answer',ans);}
+    else if(s.signal_type==='answer'&&!pc.currentRemoteDescription){await pc.setRemoteDescription(s.payload);}
+    else if(s.signal_type==='ice'){try{await pc.addIceCandidate(s.payload);}catch(e){}}
+   }
+  }catch(e){}
+ },2000);}
+function toggleMute(){if(localStream)localStream.getAudioTracks().forEach(t=>t.enabled=!t.enabled);}
+function toggleCam(){if(localStream)localStream.getVideoTracks().forEach(t=>t.enabled=!t.enabled);}
+async function endCall(){
+ if(currentCall){try{await fetchTimeout(SUPABASE_URL+'/rest/v1/calls?id=eq.'+currentCall.id,{method:'PATCH',headers:{...authHeaders(),'Prefer':'return=minimal'},body:JSON.stringify({status:'ended',ended_at:new Date().toISOString()})});}catch(e){}}
+ cleanupCall(false);$('callBox').innerHTML='<p class="hint">انتهت المكالمة.</p>';}
+function cleanupCall(keepBox){
+ if(callTimer){clearInterval(callTimer);callTimer=null;}
+ if(pc){pc.close();pc=null;}
+ if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null;}
+ currentCall=null;}
+</script>
 </body>
 </html>
