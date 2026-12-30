@@ -164,5 +164,117 @@ $('reqForm').addEventListener('submit',async ev=>{ev.preventDefault();
  finally{btn.disabled=false;btn.textContent='إرسال الطلب 💚';}});
 $('q').addEventListener('input',render);$('typeFilter').addEventListener('change',render);applySettings();load();
 </script>
+
+<script>
+/* المجموعات والدردشة */
+let groups=[],groupCounts={},currentGroup=null,chatTimer=null;
+const BAD_WORDS=['يا كلب','يا حمار','غبي','حقير','fuck','shit','bitch'];
+const hasBad=s=>BAD_WORDS.some(w=>String(s).toLowerCase().includes(w));
+(function injectGroups(){
+ const style=document.createElement('style');style.textContent='.chatbox{display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow:auto;padding:6px}.bubble{background:rgba(2,20,11,.8);border:1px solid rgba(245,196,81,.4);border-radius:16px;padding:10px 14px;max-width:88%}.bubble b{color:var(--gold2)}.bubble small{color:var(--muted);display:block}.chatrow{display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:12px}.chatrow button{border:0;border-radius:999px;padding:0 24px;font:inherit;font-weight:900;color:#fff;background:linear-gradient(180deg,#22c55e,#15803d);cursor:pointer}';document.head.appendChild(style);
+ const tiles=document.querySelector('.tiles');
+ if(tiles){const b=document.createElement('button');b.className='tile';b.innerHTML='<span class="ti">👨‍👩‍👧‍👦</span>المجموعات';b.onclick=()=>go('groups');tiles.appendChild(b);}
+ const drawerMenu=document.querySelector('#drawer .menu');
+ if(drawerMenu){const b=document.createElement('button');b.className='row';b.textContent='👨‍👩‍👧‍👦 المجموعات والدردشة';b.onclick=()=>go('groups');drawerMenu.appendChild(b);}
+ const main=document.querySelector('main');
+ const gv=document.createElement('div');gv.className='view';gv.id='view-groups';
+ gv.innerHTML=`<section class="card"><h2>👨‍👩‍👧‍👦 مجموعات التعارف</h2><p class="hint">مجموعات محترمة للتعارف بالحلال. المجموعة الجديدة بتمشي للمراجعة أول، والمعتمدة بس بتظهر هنا.</p>
+ <form id="groupForm" novalidate><div class="grid">
+ <div><label>اسم المجموعة *</label><div class="field"><input id="gName" maxlength="70" placeholder="مثال: أهل أم درمان"><span class="ico">👥</span></div></div>
+ <div><label>المدينة *</label><div class="field"><input id="gCity" maxlength="60" placeholder="مثال: الخرطوم"><span class="ico">📍</span></div></div>
+ <div><label>اسم المنشئ *</label><div class="field"><input id="gBy" maxlength="60" placeholder="اسمك أو كنيتك"><span class="ico">👤</span></div></div>
+ <div><label>وصف المجموعة *</label><div class="field"><input id="gDesc" maxlength="200" placeholder="هدف المجموعة باختصار"><span class="ico">✍️</span></div></div>
+ </div><button class="submit" type="submit">إنشاء مجموعة للمراجعة 💚</button><div class="msg" id="groupMsg"></div></form></section>
+ <section class="card"><h2>🌿 المجموعات المعتمدة</h2><p class="hint" id="groupCount">جارٍ التحميل…</p>
+ <div class="field" style="margin-bottom:14px"><input id="gq" type="search" placeholder="ابحث باسم المجموعة أو المدينة…"><span class="ico">🔎</span></div>
+ <div id="groupList"><div class="state"><div class="spin"></div>جارٍ تحميل المجموعات…</div></div></section>`;
+ main.appendChild(gv);
+ const cv=document.createElement('div');cv.className='view';cv.id='view-chat';
+ cv.innerHTML=`<section class="card"><button class="back" onclick="go('groups')">→ رجوع للمجموعات</button>
+ <h2 id="chatTitle" style="margin-top:14px">💬 الدردشة</h2>
+ <p class="hint">🌿 كلامنا هنا باحترام: بدون إساءة، بدون أرقام تلفونات، وبدون كلام خارج الشرع. الرسائل بتتحدث تلقائياً كل ٥ ثواني.</p>
+ <div class="field" style="margin-bottom:10px"><input id="chatName" maxlength="60" placeholder="اسمك في الدردشة *"><span class="ico">👤</span></div>
+ <div id="chatBox" class="chatbox"><div class="state"><div class="spin"></div>جارٍ تحميل الرسائل…</div></div>
+ <form id="chatForm" class="chatrow"><input id="chatText" maxlength="500" placeholder="اكتب رسالتك باحترام…" style="padding-inline-start:16px"><button type="submit">إرسال 💚</button></form>
+ <div class="msg" id="chatMsg"></div></section>`;
+ main.appendChild(cv);
+ $('gq').addEventListener('input',renderGroups);
+ $('groupForm').addEventListener('submit',createGroup);
+ $('chatForm').addEventListener('submit',sendMessage);
+ const savedName=localStorage.getItem('chatName');if(savedName)$('chatName').value=savedName;
+})();
+const _go=go;
+go=function(v){if(v!=='chat'&&chatTimer){clearInterval(chatTimer);chatTimer=null;}_go(v);if(v==='groups')loadGroups();};
+async function loadGroups(){
+ $('groupList').innerHTML='<div class="state"><div class="spin"></div>جارٍ تحميل المجموعات…</div>';
+ try{
+  const [r1,r2]=await Promise.all([
+   fetchTimeout(SUPABASE_URL+'/rest/v1/groups?select=id,name,description,city,created_by,status,created_at&status=eq.approved&order=created_at.desc',{headers:HEADERS}),
+   fetchTimeout(SUPABASE_URL+'/rest/v1/group_member_counts?select=group_id,member_count',{headers:HEADERS})]);
+  if(!r1.ok)throw new Error('HTTP '+r1.status);
+  groups=await r1.json();groupCounts={};
+  if(r2.ok)(await r2.json()).forEach(c=>groupCounts[c.group_id]=c.member_count);
+  renderGroups();
+ }catch(e){$('groupCount').textContent='حدث خطأ أثناء التحميل.';$('groupList').innerHTML='<div class="state">⚠️ ما قدرنا نحمّل المجموعات هسي.<br><button type="button" onclick="loadGroups()">إعادة المحاولة</button></div>';}
+}
+function renderGroups(){
+ const s=$('gq').value.trim();
+ const f=groups.filter(g=>!s||String(g.name||'').includes(s)||String(g.city||'').includes(s));
+ $('groupCount').textContent=groups.length?('المجموعات المعتمدة: '+groups.length):'لسه ما في مجموعات معتمدة.';
+ $('groupList').innerHTML=f.length?'<div class="cards">'+f.map(g=>{const i=groups.indexOf(g);return '<article class="req"><div class="avatar">👥</div><span class="badge">مجموعة معتمدة ✅</span><h3>'+esc(g.name)+'</h3><p>📍 '+esc(g.city)+' | 👥 الأعضاء: '+(groupCounts[g.id]||0)+'</p><p>'+esc(g.description)+'</p><p class="hint">أنشأها: '+esc(g.created_by)+'</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px"><button class="back" style="margin:0" onclick="joinGroup('+i+')">انضمام</button><button class="back" style="margin:0" onclick="openChat('+i+')">💬 الدردشة</button></div></article>';}).join('')+'</div>'
+ :'<div class="state">'+(groups.length?'ما لقينا مجموعات مطابقة لبحثك.':'لسه ما في مجموعات معتمدة. أنشئ أول مجموعة، وبعد اعتمادها حتظهر هنا.')+'</div>';
+}
+async function createGroup(ev){ev.preventDefault();
+ const data={name:$('gName').value.trim(),city:$('gCity').value.trim(),created_by:$('gBy').value.trim(),description:$('gDesc').value.trim()};
+ const msg=$('groupMsg');
+ if(data.name.length<3||data.city.length<2||data.created_by.length<2||data.description.length<10){msg.className='msg bad';msg.textContent='كمل كل الخانات: اسم مجموعة واضح ووصف 10 أحرف على الأقل.';return;}
+ if(hasBad(Object.values(data).join(' '))){msg.className='msg bad';msg.textContent='في كلام ما مناسب. عدّل الصياغة باحترام وحاول تاني.';return;}
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/groups',{method:'POST',headers:{...HEADERS,'Prefer':'return=minimal'},body:JSON.stringify({...data,status:'pending'})});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  ev.target.reset();msg.className='msg ok';msg.textContent='✅ وصلنا طلب مجموعتك. هي هسي قيد المراجعة، وحتظهر هنا بعد اعتمادها إن شاء الله.';
+ }catch(e){msg.className='msg bad';msg.textContent='⚠️ ما قدرنا نرسل المجموعة هسي. حاول مرة تانية.';}
+}
+async function joinGroup(i){const g=groups[i];if(!g)return;
+ const name=prompt('اكتب اسمك للانضمام لمجموعة «'+g.name+'»');
+ if(!name||name.trim().length<2)return;
+ if(hasBad(name)){alert('اكتب اسماً محترماً.');return;}
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/group_members',{method:'POST',headers:{...HEADERS,'Prefer':'return=minimal'},body:JSON.stringify({group_id:g.id,member_name:name.trim()})});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  localStorage.setItem('chatName',name.trim());
+  alert('✅ انضممت لمجموعة «'+g.name+'». مرحب بيك!');loadGroups();
+ }catch(e){alert('⚠️ ما قدرنا نسجل انضمامك هسي. حاول مرة تانية.');}
+}
+function openChat(i){currentGroup=groups[i];if(!currentGroup)return;
+ $('chatTitle').textContent='💬 '+currentGroup.name;
+ go('chat');loadMessages(true);
+ if(chatTimer)clearInterval(chatTimer);
+ chatTimer=setInterval(()=>{if(document.getElementById('view-chat').classList.contains('active'))loadMessages(false);},5000);
+}
+async function loadMessages(first){
+ if(!currentGroup)return;
+ if(first)$('chatBox').innerHTML='<div class="state"><div class="spin"></div>جارٍ تحميل الرسائل…</div>';
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/group_messages?select=id,sender_name,message,created_at&group_id=eq.'+currentGroup.id+'&order=created_at.asc&limit=200',{headers:HEADERS});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const msgs=await r.json();
+  $('chatBox').innerHTML=msgs.length?msgs.map(m=>'<div class="bubble"><b>'+esc(m.sender_name)+'</b><div>'+esc(m.message)+'</div><small>'+esc(String(m.created_at||'').slice(0,16).replace('T',' '))+'</small></div>').join('')
+   :'<div class="state">لسه ما في رسائل في المجموعة دي. ابدأ بالسلام والكلام الطيب 🌿</div>';
+  $('chatBox').scrollTop=$('chatBox').scrollHeight;
+ }catch(e){if(first)$('chatBox').innerHTML='<div class="state">⚠️ ما قدرنا نحمّل الرسائل هسي.<br><button type="button" onclick="loadMessages(true)">إعادة المحاولة</button></div>';}
+}
+async function sendMessage(ev){ev.preventDefault();if(!currentGroup)return;
+ const name=$('chatName').value.trim(),text=$('chatText').value.trim(),msg=$('chatMsg');
+ if(name.length<2){msg.className='msg bad';msg.textContent='اكتب اسمك في الدردشة أول.';$('chatName').focus();return;}
+ if(!text||text.length>500){msg.className='msg bad';msg.textContent='اكتب رسالة من 1 إلى 500 حرف.';return;}
+ if(hasBad(name+' '+text)){msg.className='msg bad';msg.textContent='🌿 رسالتك فيها كلام ما مناسب. عدّلها باحترام وحاول تاني.';return;}
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/group_messages',{method:'POST',headers:{...HEADERS,'Prefer':'return=minimal'},body:JSON.stringify({group_id:currentGroup.id,sender_name:name,message:text})});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  localStorage.setItem('chatName',name);$('chatText').value='';msg.className='msg';msg.textContent='';loadMessages(false);
+ }catch(e){msg.className='msg bad';msg.textContent='⚠️ ما قدرنا نرسل رسالتك هسي. حاول مرة تانية.';}
+}
+</script>
 </body>
 </html>
