@@ -276,5 +276,154 @@ async function sendMessage(ev){ev.preventDefault();if(!currentGroup)return;
  }catch(e){msg.className='msg bad';msg.textContent='⚠️ ما قدرنا نرسل رسالتك هسي. حاول مرة تانية.';}
 }
 </script>
+
+<script>
+/* الحسابات والمنشورات والقصص */
+let session=null,myProfile=null,posts=[],stories=[];
+try{session=JSON.parse(localStorage.getItem('sbSession')||'null');}catch(e){}
+function authHeaders(){return{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+(session&&session.access_token?session.access_token:SUPABASE_KEY),'Content-Type':'application/json'};}
+function myName(){return (myProfile&&myProfile.display_name)||(session&&session.user&&session.user.user_metadata&&session.user.user_metadata.display_name)||'مستخدم';}
+(function injectSocial(){
+ const style=document.createElement('style');style.textContent='.storybar{display:flex;gap:14px;overflow:auto;padding:8px 2px}.story{flex:none;width:82px;text-align:center;background:none;border:0;color:var(--text);font:inherit;font-size:13px;cursor:pointer}.story .ring2{width:66px;height:66px;margin:0 auto 5px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;background:radial-gradient(circle at 35% 30%,#1b7a43,#052b18);border:3px solid var(--gold);box-shadow:0 0 14px rgba(245,196,81,.55)}';document.head.appendChild(style);
+ const tiles=document.querySelector('.tiles');
+ [['👤','حسابي','account'],['📰','المنشورات','posts'],['⭕','القصص','stories']].forEach(([i,t,v])=>{const b=document.createElement('button');b.className='tile';b.innerHTML='<span class="ti">'+i+'</span>'+t;b.onclick=()=>go(v);tiles.appendChild(b);});
+ const dm=document.querySelector('#drawer .menu');
+ [['👤 حسابي','account'],['📰 المنشورات العامة','posts'],['⭕ القصص','stories']].forEach(([t,v])=>{const b=document.createElement('button');b.className='row';b.textContent=t;b.onclick=()=>go(v);dm.appendChild(b);});
+ const home=document.getElementById('view-home');
+ const sb=document.createElement('section');sb.className='card';sb.innerHTML='<h2>⭕ القصص</h2><p class="hint">قصص اليوم من أهل التطبيق — بتختفي بعد ٢٤ ساعة.</p><div id="storyBar" class="storybar"><div class="state">جارٍ تحميل القصص…</div></div>';
+ home.insertBefore(sb,home.firstChild);
+ const main=document.querySelector('main');
+ const av=document.createElement('div');av.className='view';av.id='view-account';
+ av.innerHTML=`<section class="card"><h2>👤 حسابي</h2><div id="authBox"></div></section>`;main.appendChild(av);
+ const pv=document.createElement('div');pv.className='view';pv.id='view-posts';
+ pv.innerHTML=`<section class="card"><h2>📰 المنشورات العامة</h2><p class="hint">انشر كلاماً طيباً يشوفه العام. النشر بيحتاج حساب.</p><div id="postComposer"></div><div class="msg" id="postMsg"></div></section><section class="card"><div id="postList"><div class="state"><div class="spin"></div>جارٍ تحميل المنشورات…</div></div></section>`;main.appendChild(pv);
+ const sv=document.createElement('div');sv.className='view';sv.id='view-stories';
+ sv.innerHTML=`<section class="card"><h2>⭕ القصص</h2><p class="hint">حط قصة نصية قصيرة، بتظهر ٢٤ ساعة وبعدها بتختفي. وضع القصة بيحتاج حساب.</p><div id="storyComposer"></div><div class="msg" id="storyMsg"></div></section><section class="card"><div id="storyList"><div class="state"><div class="spin"></div>جارٍ تحميل القصص…</div></div></section>`;main.appendChild(sv);
+ renderAuth();loadStories();
+})();
+const _goPrev=go;
+go=function(v){_goPrev(v);if(v==='posts'){renderComposers();loadPosts();}if(v==='stories'){renderComposers();loadStories();}if(v==='account')renderAuth();if(v==='home')loadStories();};
+function renderAuth(){
+ const box=$('authBox');if(!box)return;
+ if(session&&session.user){
+  box.innerHTML=`<p>مرحب بيك <b style="color:var(--gold2)">${esc(myName())}</b> (${esc(session.user.email||'')})</p>
+  <form id="profileForm"><div class="grid">
+  <div><label>اسم العرض</label><div class="field"><input id="pName" maxlength="60" value="${esc(myProfile?myProfile.display_name||'':'')}"><span class="ico">👤</span></div></div>
+  <div><label>المدينة</label><div class="field"><input id="pCity" maxlength="60" value="${esc(myProfile?myProfile.city||'':'')}"><span class="ico">📍</span></div></div>
+  <div><label>نوع الحساب</label><div class="field"><select id="pType"><option value="public" ${myProfile&&myProfile.account_type==='public'?'selected':''}>🌍 عام — ملفي يظهر للناس</option><option value="private" ${myProfile&&myProfile.account_type==='private'?'selected':''}>🔒 خاص — ملفي لي أنا بس</option></select><span class="ico">👁️</span></div></div>
+  <div><label>نبذة</label><div class="field"><input id="pBio" maxlength="200" value="${esc(myProfile?myProfile.bio||'':'')}" placeholder="عرّف بنفسك باختصار"><span class="ico">✍️</span></div></div>
+  </div><button class="submit" type="submit">حفظ الملف 💚</button><div class="msg" id="profileMsg"></div></form>
+  <button class="back" onclick="logout()">تسجيل الخروج</button>`;
+  $('profileForm').addEventListener('submit',saveProfile);
+ }else{
+  box.innerHTML=`<p class="hint">اعمل حساب عشان تنشر منشورات وتحط قصص. حسابك ممكن يكون عام أو خاص، وتقدر تغيّره بعدين من ملفك.</p>
+  <form id="authForm"><div class="grid">
+  <div><label>اسم العرض (للحساب الجديد)</label><div class="field"><input id="aName" maxlength="60" placeholder="اسمك أو كنيتك"><span class="ico">👤</span></div></div>
+  <div><label>المدينة</label><div class="field"><input id="aCity" maxlength="60" placeholder="مدينتك"><span class="ico">📍</span></div></div>
+  <div><label>البريد الإلكتروني *</label><div class="field"><input id="aEmail" type="email" autocomplete="email" placeholder="name@example.com"><span class="ico">✉️</span></div></div>
+  <div><label>كلمة المرور *</label><div class="field"><input id="aPass" type="password" autocomplete="current-password" placeholder="٦ أحرف على الأقل"><span class="ico">🔑</span></div></div>
+  <div class="full"><label>نوع الحساب</label><div class="field"><select id="aType"><option value="public">🌍 عام — ملفي يظهر للناس</option><option value="private">🔒 خاص — ملفي لي أنا بس</option></select><span class="ico">👁️</span></div></div>
+  </div>
+  <button class="submit" type="submit" data-mode="signup">إنشاء حساب جديد 💚</button>
+  <button class="submit" type="submit" data-mode="login" style="background:linear-gradient(180deg,#b8860b,#8a6508)">تسجيل الدخول</button>
+  <div class="msg" id="authMsg"></div>
+  <p class="hint">لو تأكيد البريد مفعّل، بعد إنشاء الحساب حيوصلك رابط تأكيد في بريدك — افتحه أول، وبعدها سجّل دخولك هنا.</p></form>`;
+  $('authForm').addEventListener('submit',handleAuth);
+ }
+ renderComposers();
+}
+async function handleAuth(ev){ev.preventDefault();
+ const mode=ev.submitter&&ev.submitter.dataset.mode||'signup';
+ const email=$('aEmail').value.trim(),password=$('aPass').value,msg=$('authMsg');
+ if(!email||password.length<6){msg.className='msg bad';msg.textContent='اكتب بريداً صحيحاً وكلمة مرور ٦ أحرف على الأقل.';return;}
+ msg.className='msg ok';msg.textContent='جارٍ التنفيذ…';
+ try{
+  const url=mode==='signup'?SUPABASE_URL+'/auth/v1/signup':SUPABASE_URL+'/auth/v1/token?grant_type=password';
+  const body=mode==='signup'?{email,password,data:{display_name:$('aName').value.trim(),city:$('aCity').value.trim(),account_type:$('aType').value}}:{email,password};
+  const r=await fetchTimeout(url,{method:'POST',headers:{'apikey':SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.msg||d.error_description||d.message||('HTTP '+r.status));
+  if(d.access_token){session=d;localStorage.setItem('sbSession',JSON.stringify(d));await ensureProfile();msg.className='msg ok';msg.textContent='✅ مرحب بيك! تم تسجيل دخولك.';renderAuth();}
+  else{msg.className='msg ok';msg.textContent='✅ اتعمل حسابك. لو وصلك رابط تأكيد في بريدك افتحه، وبعدها سجّل دخولك من هنا.';}
+ }catch(e){msg.className='msg bad';msg.textContent='⚠️ ما تمت العملية: '+e.message;}
+}
+async function ensureProfile(){
+ if(!session||!session.user)return;
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/profiles?select=*&id=eq.'+session.user.id,{headers:authHeaders()});
+  const rows=r.ok?await r.json():[];
+  if(rows.length){myProfile=rows[0];return;}
+  const md=session.user.user_metadata||{};
+  const p={id:session.user.id,display_name:md.display_name||'مستخدم',city:md.city||'',account_type:md.account_type==='private'?'private':'public',bio:''};
+  const r2=await fetchTimeout(SUPABASE_URL+'/rest/v1/profiles',{method:'POST',headers:{...authHeaders(),'Prefer':'resolution=merge-duplicates,return=representation'},body:JSON.stringify(p)});
+  if(r2.ok){const out=await r2.json();myProfile=out[0]||p;}
+ }catch(e){}
+}
+async function saveProfile(ev){ev.preventDefault();const msg=$('profileMsg');
+ const p={id:session.user.id,display_name:$('pName').value.trim()||'مستخدم',city:$('pCity').value.trim(),account_type:$('pType').value,bio:$('pBio').value.trim()};
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/profiles',{method:'POST',headers:{...authHeaders(),'Prefer':'resolution=merge-duplicates,return=representation'},body:JSON.stringify(p)});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const out=await r.json();myProfile=out[0]||p;
+  msg.className='msg ok';msg.textContent='✅ اتحفظ ملفك. حسابك هسي '+(p.account_type==='private'?'خاص 🔒':'عام 🌍')+'.';
+ }catch(e){msg.className='msg bad';msg.textContent='⚠️ ما قدرنا نحفظ ملفك هسي.';}
+}
+function logout(){session=null;myProfile=null;localStorage.removeItem('sbSession');renderAuth();}
+function renderComposers(){
+ const pc=$('postComposer'),sc=$('storyComposer');
+ if(pc)pc.innerHTML=session?`<form id="postForm"><div class="field"><textarea id="postText" maxlength="1000" placeholder="اكتب منشورك العام باحترام…"></textarea><span class="ico">✍️</span></div><button class="submit" type="submit">نشر للعام 🌍</button></form>`:'<p class="hint">عشان تنشر، <button class="back" style="margin:0" onclick="go(\'account\')">اعمل حساب أو سجّل دخولك</button></p>';
+ if(sc)sc.innerHTML=session?`<form id="storyForm"><div class="field"><input id="storyText" maxlength="300" placeholder="قصتك في سطر…" style="padding-inline-start:46px"><span class="ico">⭕</span></div><button class="submit" type="submit">وضع القصة ⭕</button></form>`:'<p class="hint">عشان تحط قصة، <button class="back" style="margin:0" onclick="go(\'account\')">اعمل حساب أو سجّل دخولك</button></p>';
+ const pf=$('postForm');if(pf)pf.addEventListener('submit',createPost);
+ const sf=$('storyForm');if(sf)sf.addEventListener('submit',createStory);
+}
+async function loadPosts(){
+ $('postList').innerHTML='<div class="state"><div class="spin"></div>جارٍ تحميل المنشورات…</div>';
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/posts?select=id,author_id,author_name,content,visibility,created_at&visibility=eq.public&order=created_at.desc&limit=100',{headers:authHeaders()});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  posts=await r.json();
+  $('postList').innerHTML=posts.length?posts.map((p,i)=>'<article class="req" style="margin-bottom:12px"><span class="badge">🌍 منشور عام</span><h3>'+esc(p.author_name)+'</h3><p>'+esc(p.content)+'</p><small class="hint">'+esc(String(p.created_at||'').slice(0,16).replace('T',' '))+'</small>'+(session&&session.user&&p.author_id===session.user.id?'<br><button class="back" onclick="deletePost('+i+')">حذف منشوري</button>':'')+'</article>').join('')
+   :'<div class="state">لسه ما في منشورات عامة. كن أول من ينشر كلاماً طيباً 🌿</div>';
+ }catch(e){$('postList').innerHTML='<div class="state">⚠️ ما قدرنا نحمّل المنشورات هسي.<br><button type="button" onclick="loadPosts()">إعادة المحاولة</button></div>';}
+}
+async function createPost(ev){ev.preventDefault();const text=$('postText').value.trim(),msg=$('postMsg');
+ if(!text){msg.className='msg bad';msg.textContent='اكتب منشورك أول.';return;}
+ if(hasBad(text)){msg.className='msg bad';msg.textContent='🌿 منشورك فيه كلام ما مناسب. عدّله باحترام.';return;}
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/posts',{method:'POST',headers:{...authHeaders(),'Prefer':'return=minimal'},body:JSON.stringify({author_id:session.user.id,author_name:myName(),content:text,visibility:'public'})});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  $('postText').value='';msg.className='msg ok';msg.textContent='✅ اتنشر منشورك للعام.';loadPosts();
+ }catch(e){msg.className='msg bad';msg.textContent='⚠️ ما قدرنا ننشر هسي. اتأكد إنك مسجل دخولك.';}
+}
+async function deletePost(i){const p=posts[i];if(!p||!confirm('تحذف منشورك؟'))return;
+ try{const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/posts?id=eq.'+p.id,{method:'DELETE',headers:authHeaders()});if(!r.ok)throw new Error();loadPosts();}catch(e){alert('ما قدرنا نحذف المنشور هسي.');}
+}
+async function loadStories(){
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/stories?select=id,author_id,author_name,content,created_at,expires_at&expires_at=gt.'+encodeURIComponent(new Date().toISOString())+'&order=created_at.desc&limit=100',{headers:authHeaders()});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  stories=await r.json();
+  const bar=$('storyBar');
+  if(bar)bar.innerHTML=(session?'<button class="story" onclick="go(\'stories\')"><span class="ring2">➕</span>قصتك</button>':'<button class="story" onclick="go(\'account\')"><span class="ring2">➕</span>قصتك</button>')+(stories.length?stories.map((s,i)=>'<button class="story" onclick="openStory('+i+')"><span class="ring2">⭕</span>'+esc(s.author_name)+'</button>').join(''):'<span class="hint" style="align-self:center">لسه ما في قصص اليوم.</span>');
+  const list=$('storyList');
+  if(list)list.innerHTML=stories.length?stories.map((s,i)=>'<article class="req" style="margin-bottom:12px"><span class="badge">⭕ قصة</span><h3>'+esc(s.author_name)+'</h3><p>'+esc(s.content)+'</p><small class="hint">تنتهي: '+esc(String(s.expires_at||'').slice(0,16).replace('T',' '))+'</small>'+(session&&session.user&&s.author_id===session.user.id?'<br><button class="back" onclick="deleteStory('+i+')">حذف قصتي</button>':'')+'</article>').join('')
+   :'<div class="state">لسه ما في قصص. حط أول قصة اليوم ⭕</div>';
+ }catch(e){const bar=$('storyBar');if(bar)bar.innerHTML='<span class="hint">ما قدرنا نحمّل القصص هسي.</span>';}
+}
+function openStory(i){const s=stories[i];if(s)alert('⭕ قصة '+s.author_name+'\n\n'+s.content);}
+async function createStory(ev){ev.preventDefault();const text=$('storyText').value.trim(),msg=$('storyMsg');
+ if(!text){msg.className='msg bad';msg.textContent='اكتب قصتك أول.';return;}
+ if(hasBad(text)){msg.className='msg bad';msg.textContent='🌿 قصتك فيها كلام ما مناسب. عدّلها باحترام.';return;}
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/stories',{method:'POST',headers:{...authHeaders(),'Prefer':'return=minimal'},body:JSON.stringify({author_id:session.user.id,author_name:myName(),content:text})});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  $('storyText').value='';msg.className='msg ok';msg.textContent='✅ اتحطت قصتك، حتظهر ٢٤ ساعة.';loadStories();
+ }catch(e){msg.className='msg bad';msg.textContent='⚠️ ما قدرنا نحط القصة هسي. اتأكد إنك مسجل دخولك.';}
+}
+async function deleteStory(i){const s=stories[i];if(!s||!confirm('تحذف قصتك؟'))return;
+ try{const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/stories?id=eq.'+s.id,{method:'DELETE',headers:authHeaders()});if(!r.ok)throw new Error();loadStories();}catch(e){alert('ما قدرنا نحذف القصة هسي.');}
+}
+if(session&&session.user)ensureProfile().then(()=>{renderAuth();loadStories();});
+</script>
 </body>
 </html>
