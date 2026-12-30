@@ -1326,5 +1326,75 @@ loadMessages=async function(first){await _loadMessagesAudio(first);
 const _renderAuthCam=renderAuth;
 renderAuth=function(){_renderAuthCam();syncAvatarBox();};
 </script>
+
+<script src="https://download.agora.io/sdk/release/AgoraRTC_N-4.20.0.js"></script>
+<script>
+/* Agora Live */
+const AGORA_APP_ID='fcc6bdb089d94526bbe72e3b717c5e5b';
+let agoraClient=null,agoraTracks={audio:null,video:null},agoraViewers=0;
+async function agoraToken(channel,uid,role){
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/functions/v1/agora-token',{method:'POST',headers:authHeaders(),body:JSON.stringify({channel,uid,role})});
+  if(!r.ok)return null;const d=await r.json();return d.token||null;
+ }catch(e){return null;}}
+function agoraUid(){const s=(session&&session.user?session.user.id:'guest');let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return (h%900000)+1000;}
+async function startAgoraLive(){
+ const box=$('agoraBox');if(!box||!currentLive)return;
+ const isHost=session&&session.user&&currentLive.host_id===session.user.id;
+ box.innerHTML='<div class="state"><div class="spin"></div>جارٍ الاتصال ببث Agora…</div>';
+ try{
+  if(typeof AgoraRTC==='undefined')throw new Error('Agora SDK لم يُحمّل');
+  agoraClient=AgoraRTC.createClient({mode:'live',codec:'vp8'});
+  await agoraClient.setClientRole(isHost?'host':'audience');
+  agoraViewers=0;
+  const upd=()=>{const el=$('agoraViewers');if(el)el.textContent='👁️ المشاهدون الآن: '+agoraViewers;};
+  agoraClient.on('user-joined',()=>{agoraViewers++;upd();});
+  agoraClient.on('user-left',()=>{agoraViewers=Math.max(0,agoraViewers-1);upd();});
+  agoraClient.on('user-published',async(user,mediaType)=>{
+   await agoraClient.subscribe(user,mediaType);
+   if(mediaType==='video'){const d=document.createElement('div');d.id='agora-remote-'+user.uid;d.style.cssText='width:100%;height:320px;border-radius:16px;overflow:hidden;background:#000;margin:10px 0';box.appendChild(d);user.videoTrack.play(d);}
+   if(mediaType==='audio')user.audioTrack.play();
+  });
+  agoraClient.on('user-unpublished',(user,mediaType)=>{if(mediaType==='video'){const d=$('agora-remote-'+user.uid);if(d)d.remove();}});
+  const uid=agoraUid();
+  const token=await agoraToken(currentLive.id,uid,isHost?'host':'audience');
+  await agoraClient.join(AGORA_APP_ID,currentLive.id,token,uid);
+  box.innerHTML='<p class="hint" id="agoraViewers">👁️ المشاهدون الآن: 0</p><div id="agoraLocal" style="width:100%;height:320px;border-radius:16px;overflow:hidden;background:#000;display:'+(isHost?'block':'none')+'"></div>'
+   +(isHost?'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="back" style="margin:0" onclick="agoraToggleMic()">🎙️ كتم/فتح المايك</button><button class="back" style="margin:0" onclick="agoraToggleCam()">📹 إيقاف/تشغيل الكاميرا</button></div>'
+   :'<p class="hint">إنت مشاهد في اللايف دا. الصوت والصورة حيظهروا لما صاحب اللايف ينشر.</p>');
+  if(isHost){
+   agoraTracks.audio=await AgoraRTC.createMicrophoneAudioTrack();
+   agoraTracks.video=await AgoraRTC.createCameraVideoTrack();
+   agoraTracks.video.play('agoraLocal');
+   await agoraClient.publish([agoraTracks.audio,agoraTracks.video]);
+  }
+ }catch(e){
+  box.innerHTML='<div class="msg bad" style="display:block">⚠️ بث Agora المرئي ما اشتغل هسي: '+esc(e.message||e)+'<br>المشروع مهيأ بـ App ID + Token، وتوليد Token الآمن يحتاج نشر دالة Supabase Edge Function باسم agora-token مع سر App Certificate في أسرار Supabase (ما بنعرضه في الواجهة). دردشة اللايف تحت شغالة.</div>';
+ }}
+async function leaveAgora(){
+ try{if(agoraTracks.audio){agoraTracks.audio.stop();agoraTracks.audio.close();}}catch(e){}
+ try{if(agoraTracks.video){agoraTracks.video.stop();agoraTracks.video.close();}}catch(e){}
+ agoraTracks={audio:null,video:null};
+ try{if(agoraClient)await agoraClient.leave();}catch(e){}
+ agoraClient=null;}
+function agoraToggleMic(){if(agoraTracks.audio)agoraTracks.audio.setEnabled(!agoraTracks.audio.enabled);}
+function agoraToggleCam(){if(agoraTracks.video)agoraTracks.video.setEnabled(!agoraTracks.video.enabled);}
+const _enterLiveRoom=enterLiveRoom;
+enterLiveRoom=function(){_enterLiveRoom();
+ const room=document.querySelector('#view-live-room .card');
+ let box=$('agoraBox');
+ if(!box){box=document.createElement('div');box.id='agoraBox';const chatTitle=[...room.querySelectorAll('h3')].find(h=>h.textContent.includes('دردشة'));room.insertBefore(box,chatTitle||null);}
+ startAgoraLive();};
+const _endLive=endLive;
+endLive=async function(){await leaveAgora();return _endLive();};
+const _goAgora=go;
+go=function(v){if(v!=='live-room')leaveAgora();_goAgora(v);};
+(function(){
+ const hints=document.querySelectorAll('#authBox .hint');
+ hints.forEach(h=>{if(h.textContent.includes('تأكيد البريد'))h.textContent='✅ إنشاء الحساب يعمل فوراً بالبريد وكلمة المرور، بدون انتظار تأكيد في الإيميل.';});
+ const fix=()=>{const bar=$('storyBar');if(bar&&!(session&&session.user)){const b=bar.querySelector('button.story');if(b&&b.textContent.includes('قصتك'))b.remove();}};
+ fix();new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
 </body>
 </html>
