@@ -506,5 +506,92 @@ function verifyPhoneOtp(){const phone=$('oPhone').value.trim(),token=$('oPhoneCo
  if(!phone||!token){$('otpMsg').className='msg bad';$('otpMsg').textContent='اكتب الرقم والكود.';return;}
  verifyOtp({type:'sms',phone,token});}
 </script>
+
+<script>
+/* قسم العامة: صور وإعجاب وتعليق والأعلى تفاعلاً */
+let postLikes=[],postComments=[];
+(function(){
+ const h=document.querySelector('#view-posts h2');if(h)h.textContent='🌍 العامة — المنشورات والصور';
+ const home=document.getElementById('view-home');
+ const top=document.createElement('section');top.className='card';top.id='topPostCard';
+ top.innerHTML='<h2>🏆 الأعلى تفاعلاً في العامة</h2><div id="topPostBox"><div class="state">جارٍ تحميل المنشورات…</div></div>';
+ home.insertBefore(top,home.children[1]||null);
+ loadPosts();
+})();
+const _renderComposers=renderComposers;
+renderComposers=function(){_renderComposers();
+ const pc=$('postComposer');
+ if(pc&&session)pc.innerHTML=`<form id="postForm"><div class="field"><textarea id="postText" maxlength="1000" placeholder="اكتب منشورك العام باحترام…"></textarea><span class="ico">✍️</span></div>
+ <label style="margin-top:12px">🖼️ صورة المنشور (اختياري)</label><input id="postImage" type="file" accept="image/*" style="padding-inline-start:16px">
+ <div class="field" style="margin-top:10px"><input id="postImageUrl" placeholder="أو رابط صورة https://…"><span class="ico">🔗</span></div>
+ <button class="submit" type="submit">نشر للعام 🌍</button></form>`;
+ const pf=$('postForm');if(pf)pf.addEventListener('submit',createPost);
+};
+function postCard(p,i,top){
+ const likes=postLikes.filter(l=>l.post_id===p.id),comments=postComments.filter(c=>c.post_id===p.id);
+ const liked=session&&session.user&&likes.some(l=>l.user_id===session.user.id);
+ return '<article class="req" style="margin-bottom:14px">'+(top?'<span class="badge">🏆 الأعلى تفاعلاً</span> ':'')+'<span class="badge">🌍 منشور عام</span><h3>'+esc(p.author_name)+'</h3><p>'+esc(p.content)+'</p>'
+ +(p.image_url?'<img src="'+esc(p.image_url)+'" alt="صورة المنشور" style="width:100%;border-radius:16px;margin:10px 0;border:1px solid rgba(245,196,81,.5)" loading="lazy">':'')
+ +'<small class="hint">'+esc(String(p.created_at||'').slice(0,16).replace('T',' '))+' | التفاعل: '+(likes.length+comments.length)+'</small>'
+ +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="back" style="margin:0" onclick="toggleLike('+i+')">'+(liked?'❤️':'🤍')+' إعجاب ('+likes.length+')</button><span class="badge" style="align-self:center">💬 التعليقات ('+comments.length+')</span>'
+ +(session&&session.user&&p.author_id===session.user.id?'<button class="back" style="margin:0" onclick="deletePost('+i+')">حذف منشوري</button>':'')+'</div>'
+ +(comments.length?'<div style="margin-top:12px">'+comments.map(c=>'<p style="background:rgba(2,20,11,.7);border-radius:12px;padding:9px 13px;margin:7px 0"><b style="color:var(--gold2)">'+esc(c.author_name)+':</b> '+esc(c.content)+'</p>').join('')+'</div>':'')
+ +(session?'<form onsubmit="return addComment(event,'+i+')" class="chatrow"><input id="comment-'+i+'" maxlength="500" placeholder="اكتب تعليقاً محترماً…" style="padding-inline-start:16px"><button type="submit">تعليق</button></form>'
+ :'<p class="hint" style="margin-top:10px">الإعجاب والتعليق للمستخدم المسجل — <a href="#" onclick="go(\'account\');return false" style="color:var(--glow)">سجّل دخولك</a></p>')
+ +'</article>';}
+loadPosts=async function(){
+ const list=$('postList');if(list)list.innerHTML='<div class="state"><div class="spin"></div>جارٍ تحميل منشورات العامة…</div>';
+ try{
+  const [r1,r2,r3]=await Promise.all([
+   fetchTimeout(SUPABASE_URL+'/rest/v1/posts?select=id,author_id,author_name,content,image_url,visibility,created_at&visibility=eq.public&order=created_at.desc&limit=100',{headers:authHeaders()}),
+   fetchTimeout(SUPABASE_URL+'/rest/v1/post_likes?select=id,post_id,user_id',{headers:authHeaders()}),
+   fetchTimeout(SUPABASE_URL+'/rest/v1/post_comments?select=id,post_id,author_id,author_name,content,created_at&order=created_at.asc',{headers:authHeaders()})]);
+  if(!r1.ok)throw new Error('HTTP '+r1.status);
+  posts=await r1.json();postLikes=r2.ok?await r2.json():[];postComments=r3.ok?await r3.json():[];
+  const score=p=>postLikes.filter(l=>l.post_id===p.id).length+postComments.filter(c=>c.post_id===p.id).length;
+  posts.sort((a,b)=>score(b)-score(a)||String(b.created_at).localeCompare(String(a.created_at)));
+  if(list)list.innerHTML=posts.length?posts.map((p,i)=>postCard(p,i,i===0&&score(p)>0)).join(''):'<div class="state">لسه ما في منشورات في العامة. كن أول من ينشر كلاماً طيباً أو صورة جميلة 🌿</div>';
+  const top=$('topPostBox');
+  if(top)top.innerHTML=posts.length&&score(posts[0])>0?postCard(posts[0],0,true):(posts.length?'<div class="state">لسه ما في تفاعل على المنشورات. أول منشور ياخد إعجاب أو تعليق حيظهر هنا 🏆</div>':'<div class="state">لسه ما في منشورات في العامة.</div>');
+ }catch(e){if(list)list.innerHTML='<div class="state">⚠️ ما قدرنا نحمّل العامة هسي.<br><button type="button" onclick="loadPosts()">إعادة المحاولة</button></div>';}
+};
+createPost=async function(ev){ev.preventDefault();const text=$('postText').value.trim(),msg=$('postMsg');
+ const file=$('postImage')&&$('postImage').files[0];let imageUrl=$('postImageUrl')?$('postImageUrl').value.trim():'';
+ if(!text&&!file&&!imageUrl){msg.className='msg bad';msg.textContent='اكتب منشوراً أو أضف صورة.';return;}
+ if(hasBad(text)){msg.className='msg bad';msg.textContent='🌿 منشورك فيه كلام ما مناسب. عدّله باحترام.';return;}
+ msg.className='msg ok';msg.textContent=file?'جارٍ رفع الصورة والنشر…':'جارٍ النشر…';
+ try{
+  if(file){
+   if(!file.type.startsWith('image/'))throw new Error('الملف ما صورة');
+   if(file.size>5*1024*1024)throw new Error('الصورة أكبر من ٥ ميجا');
+   const path=session.user.id+'/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+   const up=await fetchTimeout(SUPABASE_URL+'/storage/v1/object/posts-images/'+path,{method:'POST',headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+session.access_token,'Content-Type':file.type,'x-upsert':'false'},body:file},30000);
+   if(!up.ok)throw new Error('رفع الصورة فشل HTTP '+up.status);
+   imageUrl=SUPABASE_URL+'/storage/v1/object/public/posts-images/'+path;
+  }
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/posts',{method:'POST',headers:{...authHeaders(),'Prefer':'return=minimal'},body:JSON.stringify({author_id:session.user.id,author_name:myName(),content:text||'🖼️ صورة',image_url:imageUrl||null,visibility:'public'})});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  msg.className='msg ok';msg.textContent='✅ اتنشر منشورك في العامة.';renderComposers();loadPosts();
+ }catch(e){msg.className='msg bad';msg.textContent='⚠️ ما قدرنا ننشر: '+e.message;}
+};
+async function toggleLike(i){const p=posts[i];if(!p)return;
+ if(!session){go('account');return;}
+ const mine=postLikes.find(l=>l.post_id===p.id&&l.user_id===session.user.id);
+ try{
+  const r=mine?await fetchTimeout(SUPABASE_URL+'/rest/v1/post_likes?id=eq.'+mine.id,{method:'DELETE',headers:authHeaders()})
+   :await fetchTimeout(SUPABASE_URL+'/rest/v1/post_likes',{method:'POST',headers:{...authHeaders(),'Prefer':'return=minimal'},body:JSON.stringify({post_id:p.id,user_id:session.user.id})});
+  if(!r.ok)throw new Error();loadPosts();
+ }catch(e){alert('ما قدرنا نسجل إعجابك هسي.');}
+}
+async function addComment(ev,i){ev.preventDefault();const p=posts[i],input=$('comment-'+i),text=input.value.trim();
+ if(!text)return false;
+ if(hasBad(text)){alert('🌿 تعليقك فيه كلام ما مناسب. عدّله باحترام.');return false;}
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/post_comments',{method:'POST',headers:{...authHeaders(),'Prefer':'return=minimal'},body:JSON.stringify({post_id:p.id,author_id:session.user.id,author_name:myName(),content:text})});
+  if(!r.ok)throw new Error();loadPosts();
+ }catch(e){alert('ما قدرنا ننشر تعليقك هسي.');}
+ return false;}
+renderComposers();
+</script>
 </body>
 </html>
