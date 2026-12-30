@@ -50,5 +50,10 @@ function render(){
 }
 $('q').addEventListener('input',render);$('typeFilter').addEventListener('change',render);load();
 </script>
+
+<script>
+(function(){const s=document.createElement('section');s.style.marginTop='18px';s.innerHTML='<h2>👨‍👩‍👧‍👦 المجموعات والدردشة</h2><div class="note"><b>كيف تعتمد مجموعة جديدة؟</b><br>المجموعات الجديدة بتتخزن بحالة <b>pending</b> وما بتظهر للناس. للاعتماد: افتح <a href="https://supabase.com/dashboard/project/cwlyidjknrxxjvripjuf/editor" target="_blank" rel="noopener">Supabase ← Table Editor</a> ← جدول <b>groups</b> ← غيّر <b>status</b> من pending إلى <b>approved</b>، وحتظهر المجموعة ودردشتها في التطبيق. أعضاء المجموعة في جدول <b>group_members</b> ورسائلها في <b>group_messages</b>، وتقدر تحذف أي رسالة مسيئة من هناك. الصفحة دي بالمفتاح العام بتعرض المعتمد بس.</div><p id="adminGroups">جارٍ تحميل المجموعات المعتمدة…</p>';document.querySelector('main').appendChild(s);
+fetch(SUPABASE_URL+'/rest/v1/groups?select=name,city,description,status&status=eq.approved&order=created_at.desc',{headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY}}).then(r=>r.ok?r.json():Promise.reject()).then(gs=>{document.getElementById('adminGroups').innerHTML=gs.length?gs.map(g=>'👥 <b>'+esc(g.name)+'</b> — 📍 '+esc(g.city)+'<br>'+esc(g.description)).join('<hr>'):'لسه ما في مجموعات معتمدة.';}).catch(()=>{document.getElementById('adminGroups').textContent='تعذر تحميل المجموعات.';});})();
+</script>
 </body>
 </html>
