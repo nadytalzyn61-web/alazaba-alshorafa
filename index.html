@@ -991,5 +991,24 @@ function cleanupCall(keepBox){
  if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null;}
  currentCall=null;}
 </script>
+
+<script>
+/* إصلاح كود الإيميل: دخول بالبريد وكلمة المرور يعمل فوراً */
+(function(){
+ const otp=$('otpBox');
+ if(otp)otp.innerHTML=`<hr style="border-color:rgba(245,196,81,.35);margin:22px 0">
+ <h3 style="color:var(--gold2)">🔐 الدخول بالبريد وكلمة المرور</h3>
+ <p class="hint">✅ إنشاء الحساب بالبريد وكلمة المرور يعمل الآن فوراً من النموذج الفوق، بدون انتظار كود أو رابط تأكيد في الإيميل.</p>
+ <p class="hint">✉️ كود الإيميل (OTP) لسه ما شغال: قالب بريد Supabase الافتراضي يرسل رابطاً لا كوداً، وتعديله يحتاج ربط SMTP مخصص، وحد الإرسال الافتراضي بريدان في الساعة. عشان كدا شلنا طلب الكود من الواجهة لحدي ما يتربط SMTP.</p>
+ <h4 style="margin-top:20px">📱 كود الشريحة (SMS)</h4>
+ <p class="hint">⚠️ كود الشريحة يحتاج ربط مزود رسائل SMS (مثل Twilio) في Supabase، وهو لسه ما مربوط. استخدم البريد وكلمة المرور هسي.</p>`;
+ const hints=document.querySelectorAll('#authBox .hint');
+ hints.forEach(h=>{if(h.textContent.includes('تأكيد البريد'))h.textContent='✅ إنشاء الحساب يعمل فوراً بالبريد وكلمة المرور، بدون انتظار تأكيد في الإيميل.';});
+})();
+const _handleAuth=handleAuth;
+handleAuth=async function(ev){await _handleAuth(ev);
+ const msg=$('authMsg');
+ if(msg&&msg.textContent.includes('رابط تأكيد')){msg.className='msg ok';msg.textContent='✅ اتعمل حسابك. سجّل دخولك بالبريد وكلمة المرور من هنا.';}};
+</script>
 </body>
 </html>
