@@ -425,5 +425,86 @@ async function deleteStory(i){const s=stories[i];if(!s||!confirm('تحذف قص�
 }
 if(session&&session.user)ensureProfile().then(()=>{renderAuth();loadStories();});
 </script>
+
+<script>
+/* OTP بالبريد/الهاتف + قسم طلبات الزواج */
+(function(){
+ const hash=new URLSearchParams(location.hash.replace(/^#/,''));
+ if(hash.get('access_token')){
+  session={access_token:hash.get('access_token'),refresh_token:hash.get('refresh_token'),user:null};
+  fetchTimeout(SUPABASE_URL+'/auth/v1/user',{headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+session.access_token}})
+   .then(r=>r.ok?r.json():Promise.reject()).then(async u=>{session.user=u;localStorage.setItem('sbSession',JSON.stringify(session));history.replaceState(null,'',location.pathname);await ensureProfile();renderAuth();go('account');}).catch(()=>{});
+ }
+ const tiles=document.querySelector('.tiles');
+ const mt=document.createElement('button');mt.className='tile';mt.innerHTML='<span class="ti">💍</span>طلبات الزواج';mt.onclick=()=>go('marriage');tiles.insertBefore(mt,tiles.firstChild);
+ const dm=document.querySelector('#drawer .menu');
+ const mb=document.createElement('button');mb.className='row';mb.textContent='💍 طلبات الزواج';mb.onclick=()=>go('marriage');dm.insertBefore(mb,dm.firstChild);
+ const nav=document.querySelector('nav.bottom');nav.style.gridTemplateColumns='repeat(6,1fr)';
+ const nb=document.createElement('button');nb.dataset.nav='marriage';nb.innerHTML='<span class="ni">💍</span>الزواج';nb.onclick=()=>go('marriage');nav.insertBefore(nb,nav.children[2]);
+ const main=document.querySelector('main');
+ const mv=document.createElement('div');mv.className='view';mv.id='view-marriage';
+ mv.innerHTML=`<section class="card"><h2>💍 قسم طلبات الزواج</h2><p class="hint">طلبات زواج شرعية باحترام وخصوصية. كل طلب بيتراجع، والمعتمد بس بيظهر.</p><div class="tiles">
+ <button class="tile" onclick="go('add')"><span class="ti">📝</span>أضف طلبك</button>
+ <button class="tile" onclick="go('users')"><span class="ti">👥</span>تصفح الطلبات المعتمدة</button>
+ <button class="tile" onclick="go('mine')"><span class="ti">📋</span>طلباتي</button>
+ </div><p class="hint" style="margin-top:14px">في «تصفح الطلبات» تقدر تبحث بالمدينة، وتفلتر عريس/عروسة، وتضغط على أي طلب لعرض ملفه.</p></section>`;
+ main.appendChild(mv);
+ const authCard=document.querySelector('#view-account .card');
+ const otp=document.createElement('div');otp.id='otpBox';
+ otp.innerHTML=`<hr style="border-color:rgba(245,196,81,.35);margin:22px 0">
+ <h3 style="color:var(--gold2)">🔐 الدخول بكود (OTP)</h3>
+ <div class="grid">
+ <div><label>اسم العرض</label><div class="field"><input id="oName" maxlength="60" placeholder="اسمك أو كنيتك"><span class="ico">👤</span></div></div>
+ <div><label>نوع الحساب</label><div class="field"><select id="oType"><option value="public">🌍 عام</option><option value="private">🔒 خاص</option></select><span class="ico">👁️</span></div></div>
+ </div>
+ <h4>✉️ كود في الإيميل</h4>
+ <p class="hint">اكتب بريدك وحنرسل ليك رسالة دخول من Supabase. ممكن توصلك كود أو رابط دخول — لو وصلك كود اكتبه هنا، ولو وصلك رابط اضغطه وحترجع مسجل دخولك.</p>
+ <div class="field"><input id="oEmail" type="email" placeholder="name@example.com"><span class="ico">✉️</span></div>
+ <button class="submit" type="button" onclick="sendEmailOtp()">إرسال كود/رابط الإيميل ✉️</button>
+ <div class="field" style="margin-top:12px"><input id="oEmailCode" inputmode="numeric" maxlength="8" placeholder="كود الإيميل (لو وصلك كود)"><span class="ico">🔢</span></div>
+ <button class="submit" type="button" style="background:linear-gradient(180deg,#b8860b,#8a6508)" onclick="verifyEmailOtp()">تأكيد كود الإيميل</button>
+ <h4 style="margin-top:24px">📱 كود في الشريحة (SMS)</h4>
+ <p class="hint">⚠️ كود الشريحة يحتاج ربط مزود رسائل SMS مدفوع (مثل Twilio) في Supabase، وهو لسه ما مربوط في المشروع دا. الواجهة جاهزة، لكن الكود ما حيصل الشريحة لحدي ما يتربط المزود. استخدم الإيميل هسي.</p>
+ <div class="field"><input id="oPhone" type="tel" placeholder="+2499xxxxxxxx" dir="ltr" style="text-align:left"><span class="ico">📱</span></div>
+ <button class="submit" type="button" onclick="sendPhoneOtp()">إرسال كود الشريحة 📱</button>
+ <div class="field" style="margin-top:12px"><input id="oPhoneCode" inputmode="numeric" maxlength="8" placeholder="كود الشريحة"><span class="ico">🔢</span></div>
+ <button class="submit" type="button" style="background:linear-gradient(180deg,#b8860b,#8a6508)" onclick="verifyPhoneOtp()">تأكيد كود الشريحة</button>
+ <div class="msg" id="otpMsg"></div>`;
+ authCard.appendChild(otp);
+})();
+function otpMeta(){return{display_name:$('oName').value.trim()||'مستخدم',account_type:$('oType').value};}
+async function sendEmailOtp(){const email=$('oEmail').value.trim(),msg=$('otpMsg');
+ if(!email.includes('@')){msg.className='msg bad';msg.textContent='اكتب بريداً صحيحاً.';return;}
+ msg.className='msg ok';msg.textContent='جارٍ الإرسال…';
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/auth/v1/otp',{method:'POST',headers:{'apikey':SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,create_user:true,data:otpMeta(),options:{email_redirect_to:location.origin+location.pathname}})});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.msg||d.message||('HTTP '+r.status));
+  msg.className='msg ok';msg.textContent='✅ أرسلنا رسالة دخول لبريدك. افتحها: لو فيها كود اكتبه هنا، ولو فيها رابط اضغطه.';
+ }catch(e){msg.className='msg bad';msg.textContent='⚠️ ما قدرنا نرسل: '+e.message;}}
+async function verifyOtp(body){const msg=$('otpMsg');msg.className='msg ok';msg.textContent='جارٍ التأكيد…';
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/auth/v1/verify',{method:'POST',headers:{'apikey':SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.msg||d.message||('HTTP '+r.status));
+  session=d;localStorage.setItem('sbSession',JSON.stringify(d));
+  await ensureProfile();
+  if(myProfile){myProfile.account_type=$('oType').value;if($('oName').value.trim())myProfile.display_name=$('oName').value.trim();
+   await fetchTimeout(SUPABASE_URL+'/rest/v1/profiles',{method:'POST',headers:{...authHeaders(),'Prefer':'resolution=merge-duplicates,return=representation'},body:JSON.stringify(myProfile)}).catch(()=>{});}
+  msg.className='msg ok';msg.textContent='✅ تم التأكيد، مرحب بيك!';renderAuth();
+ }catch(e){msg.className='msg bad';msg.textContent='⚠️ الكود ما اتأكد: '+e.message;}}
+function verifyEmailOtp(){const email=$('oEmail').value.trim(),token=$('oEmailCode').value.trim();
+ if(!email||!token){$('otpMsg').className='msg bad';$('otpMsg').textContent='اكتب البريد والكود.';return;}
+ verifyOtp({type:'email',email,token});}
+async function sendPhoneOtp(){const phone=$('oPhone').value.trim(),msg=$('otpMsg');
+ if(!phone.startsWith('+')||phone.length<9){msg.className='msg bad';msg.textContent='اكتب رقمك بصيغة دولية مثل +2499xxxxxxxx.';return;}
+ msg.className='msg ok';msg.textContent='جارٍ المحاولة…';
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/auth/v1/otp',{method:'POST',headers:{'apikey':SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({phone,create_user:true,data:otpMeta()})});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.msg||d.message||('HTTP '+r.status));
+  msg.className='msg ok';msg.textContent='✅ أرسلنا كوداً لشريحتك، اكتبه هنا.';
+ }catch(e){msg.className='msg bad';msg.textContent='⚠️ كود الشريحة ما اشتغل: مزود رسائل SMS لسه ما مربوط في Supabase (يحتاج Twilio أو غيره). استخدم كود/رابط الإيميل هسي.';}}
+function verifyPhoneOtp(){const phone=$('oPhone').value.trim(),token=$('oPhoneCode').value.trim();
+ if(!phone||!token){$('otpMsg').className='msg bad';$('otpMsg').textContent='اكتب الرقم والكود.';return;}
+ verifyOtp({type:'sms',phone,token});}
+</script>
 </body>
 </html>
