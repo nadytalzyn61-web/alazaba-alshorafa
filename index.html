@@ -1109,5 +1109,61 @@ const _renderAuthVerif=renderAuth;
 renderAuth=function(){_renderAuthVerif();syncVerificationVisibility();};
 syncVerificationVisibility();
 </script>
+
+<script>
+/* القصص في بروفايل المستخدم المسجل */
+let myStories=[];
+(function(){
+ const acc=document.querySelector('#view-account .card');
+ const box=document.createElement('div');box.id='profileStoriesBox';
+ box.innerHTML=`<hr style="border-color:rgba(245,196,81,.35);margin:22px 0">
+ <h3 style="color:var(--gold2)">${svgIcon('story',24)} قصصي في بروفايلي</h3>
+ <p class="hint">حط قصتك من بروفايلك، وحتظهر في شريط القصص العامة في الرئيسية ٢٤ ساعة.</p>
+ <form id="profileStoryForm"><div class="field"><input id="profileStoryText" maxlength="300" placeholder="قصتك في سطر…"><span class="ico">${svgIcon('story',19)}</span></div>
+ <button class="submit" type="submit">وضع القصة في بروفايلي</button><div class="msg" id="profileStoryMsg"></div></form>
+ <div id="myStoriesList" style="margin-top:14px"></div>`;
+ acc.appendChild(box);
+ $('profileStoryForm').addEventListener('submit',createProfileStory);
+ syncProfileStories();
+})();
+function syncProfileStories(){
+ const loggedIn=!!(session&&session.user);
+ const box=$('profileStoriesBox');if(box)box.style.display=loggedIn?'':'none';
+ const composer=$('storyComposer');
+ if(composer)composer.innerHTML=loggedIn?'<p class="hint">وضع القصة وإدارة قصصك من <button class="back" style="margin:0" onclick="go(\'account\')">بروفايلك</button></p>':'<p class="hint">شريط القصص هنا للعرض فقط.</p>';
+ const bar=$('storyBar');
+ if(bar){const addBtn=bar.querySelector('button.story');
+  if(addBtn&&addBtn.textContent.includes('قصتك')){if(!loggedIn)addBtn.remove();else addBtn.onclick=()=>go('account');}}
+ if(loggedIn)loadMyStories();
+}
+async function loadMyStories(){const el=$('myStoriesList');if(!el||!session||!session.user)return;
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/stories?select=id,content,created_at,expires_at&author_id=eq.'+session.user.id+'&order=created_at.desc',{headers:authHeaders()});
+  if(!r.ok)throw new Error();
+  myStories=await r.json();
+  el.innerHTML=myStories.length?myStories.map((s,i)=>'<article class="req" style="margin-bottom:10px"><span class="badge">'+(new Date(s.expires_at)>new Date()?'قصة نشطة':'قصة منتهية')+'</span><p>'+esc(s.content)+'</p><small class="hint">تنتهي: '+esc(String(s.expires_at||'').slice(0,16).replace('T',' '))+'</small><br><button class="back" onclick="deleteMyStory('+i+')">حذف قصتي</button></article>').join('')
+   :'<p class="hint">لسه ما عندك قصص في بروفايلك.</p>';
+ }catch(e){el.innerHTML='<p class="hint">تعذر تحميل قصصك.</p>';}
+}
+async function createProfileStory(ev){ev.preventDefault();const msg=$('profileStoryMsg'),text=$('profileStoryText').value.trim();
+ if(!session||!session.user){msg.className='msg bad';msg.textContent='سجّل دخولك أول.';return;}
+ if(!text){msg.className='msg bad';msg.textContent='اكتب قصتك أول.';return;}
+ if(hasBad(text)){msg.className='msg bad';msg.textContent='قصتك فيها كلام ما مناسب.';return;}
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/stories',{method:'POST',headers:{...authHeaders(),'Prefer':'return=minimal'},body:JSON.stringify({author_id:session.user.id,author_name:myName(),content:text})});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  $('profileStoryText').value='';msg.className='msg ok';msg.textContent='✅ اتحطت قصتك في بروفايلك، وحتظهر في الرئيسية ٢٤ ساعة.';
+  loadMyStories();loadStories();
+ }catch(e){msg.className='msg bad';msg.textContent='⚠️ ما قدرنا نحط القصة هسي.';}
+}
+async function deleteMyStory(i){const s=myStories[i];if(!s||!confirm('تحذف قصتك؟'))return;
+ try{const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/stories?id=eq.'+s.id,{method:'DELETE',headers:authHeaders()});if(!r.ok)throw new Error();loadMyStories();loadStories();}catch(e){alert('ما قدرنا نحذف القصة هسي.');}
+}
+const _renderAuthStories=renderAuth;
+renderAuth=function(){_renderAuthStories();syncProfileStories();};
+const _loadStoriesProfile=loadStories;
+loadStories=async function(){await _loadStoriesProfile();syncProfileStories();};
+syncProfileStories();
+</script>
 </body>
 </html>
