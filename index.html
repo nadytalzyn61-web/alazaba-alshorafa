@@ -1,103 +1,111 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>العزابة الشرفاء | طلبات زواج شرعية</title>
 <meta name="description" content="طلبات زواج شرعية باحترام وخصوصية، تُراجع قبل النشر.">
 <style>
-:root{--bg:#03170d;--panel:#062417;--panel2:#0a3320;--green:#16a34a;--glow:#22ff88;--gold:#f5c451;--gold2:#ffe9a8;--text:#f4fff7;--muted:#b7d8c2;--danger:#ff8a8a}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;color:var(--text);line-height:1.7;padding-bottom:92px;background:radial-gradient(900px 500px at 50% -80px,#0d5c33 0%,transparent 60%),radial-gradient(700px 420px at 90% 30%,#083d22 0%,transparent 55%),linear-gradient(180deg,#052b18,#03170d 55%,#020f08);min-height:100vh}
-header{text-align:center;padding:34px 16px 8px;position:relative}
-.crown{font-size:54px;filter:drop-shadow(0 0 14px rgba(245,196,81,.85));line-height:1}
-.ring{font-size:34px;filter:drop-shadow(0 0 10px rgba(255,255,255,.7))}
-h1{margin:2px 0 4px;font-family:'Amiri','Traditional Arabic',Georgia,serif;font-size:clamp(42px,9vw,76px);font-weight:900;letter-spacing:.5px;background:linear-gradient(180deg,#fff8dc,#f5c451 55%,#b8860b);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 34px rgba(245,196,81,.25)}
-.badge-main{display:inline-block;margin-top:8px;padding:8px 22px;border:1.5px solid var(--gold);border-radius:999px;color:var(--gold2);background:rgba(245,196,81,.08);box-shadow:0 0 18px rgba(245,196,81,.25);font-weight:800}
-header p{color:var(--muted);max-width:620px;margin:14px auto 0}
-main{max-width:860px;margin:0 auto;padding:16px}
-.card{background:linear-gradient(180deg,rgba(10,51,32,.92),rgba(4,32,19,.95));border:1.5px solid rgba(34,255,136,.55);border-radius:24px;padding:24px;margin:18px 0;box-shadow:0 0 0 1px rgba(34,255,136,.12),0 0 28px rgba(34,255,136,.22),0 18px 40px rgba(0,0,0,.45)}
-h2{margin:0 0 4px;color:#fff;font-size:27px}.hint{color:var(--muted);margin:0 0 16px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.full{grid-column:1/-1}
-label{display:block;font-weight:800;margin-bottom:6px;color:var(--gold2)}label small{color:var(--danger)}
-.field{position:relative}.field .ico{position:absolute;top:50%;inset-inline-start:15px;transform:translateY(-50%);font-size:18px;pointer-events:none}
-.field textarea+.ico{top:24px}
+:root{--glow:#22ff88;--gold:#f5c451;--gold2:#ffe9a8;--text:#f4fff7;--muted:#b7d8c2;--danger:#ff8a8a}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Tahoma,Arial,sans-serif;color:var(--text);line-height:1.7;padding-bottom:96px;min-height:100vh;background:radial-gradient(900px 500px at 50% -80px,#0d5c33,transparent 60%),radial-gradient(700px 420px at 90% 30%,#083d22,transparent 55%),linear-gradient(180deg,#052b18,#03170d 55%,#020f08)}
+body.big{font-size:19px}body.calm .card,body.calm .submit{box-shadow:none}
+#splash{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(600px 400px at 50% 35%,#0d5c33,#020f08 70%);transition:opacity .5s;text-align:center;padding:20px}
+#splash.hide{opacity:0;pointer-events:none}
+.crown{font-size:60px;filter:drop-shadow(0 0 16px rgba(245,196,81,.9));line-height:1}.ring{font-size:36px}
+h1{margin:4px 0;font-family:'Amiri','Traditional Arabic',Georgia,serif;font-size:clamp(42px,9vw,72px);font-weight:900;background:linear-gradient(180deg,#fff8dc,#f5c451 55%,#b8860b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.badge-main{display:inline-block;padding:8px 22px;border:1.5px solid var(--gold);border-radius:999px;color:var(--gold2);background:rgba(245,196,81,.08);box-shadow:0 0 18px rgba(245,196,81,.25);font-weight:800}
+header{text-align:center;padding:30px 16px 4px}header p{color:var(--muted);max-width:620px;margin:12px auto 0}
+main{max-width:880px;margin:auto;padding:14px 16px}
+.card{background:linear-gradient(180deg,rgba(10,51,32,.92),rgba(4,32,19,.95));border:1.5px solid rgba(34,255,136,.55);border-radius:24px;padding:24px;margin:16px 0;box-shadow:0 0 28px rgba(34,255,136,.2),0 18px 40px rgba(0,0,0,.45)}
+h2{margin:0 0 4px;font-size:27px}.hint{color:var(--muted);margin:0 0 16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.tile{background:rgba(2,20,11,.75);border:1.5px solid rgba(245,196,81,.5);border-radius:20px;padding:22px 12px;text-align:center;color:var(--text);font:inherit;font-weight:900;cursor:pointer}.tile .ti{display:block;font-size:40px;margin-bottom:8px}.tile:hover{border-color:var(--glow);box-shadow:0 0 18px rgba(34,255,136,.35)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.full{grid-column:1/-1}label{display:block;font-weight:800;margin-bottom:6px;color:var(--gold2)}label small{color:var(--danger)}
+.field{position:relative}.field .ico{position:absolute;top:50%;inset-inline-start:15px;transform:translateY(-50%);pointer-events:none}
 input,select,textarea{width:100%;padding:14px 46px 14px 16px;border:1.5px solid rgba(34,255,136,.35);border-radius:999px;font:inherit;background:rgba(2,20,11,.85);color:var(--text)}textarea{border-radius:20px;min-height:105px;resize:vertical}
-input::placeholder,textarea::placeholder{color:#8fb89d}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--glow);box-shadow:0 0 0 3px rgba(34,255,136,.25),0 0 18px rgba(34,255,136,.35)}
-select option{color:#111}
+input::placeholder,textarea::placeholder{color:#8fb89d}input:focus,select:focus,textarea:focus{outline:none;border-color:var(--glow);box-shadow:0 0 0 3px rgba(34,255,136,.25)}select option{color:#111}
 .err{display:none;color:var(--danger);font-size:14px;margin-top:5px}.invalid{border-color:var(--danger)!important}
-.submit{width:100%;margin-top:18px;padding:17px;border:0;border-radius:999px;font:inherit;font-size:20px;font-weight:900;color:#fff;cursor:pointer;background:linear-gradient(180deg,#22c55e,#15803d);box-shadow:0 0 24px rgba(34,255,136,.45),0 10px 24px rgba(0,0,0,.4)}.submit:hover{filter:brightness(1.1)}.submit:disabled{opacity:.6;cursor:wait}
-.msg{display:none;border-radius:16px;padding:14px;margin-top:14px}.msg.ok{display:block;background:rgba(34,255,136,.14);border:1px solid var(--glow);color:#d9ffe8}.msg.bad{display:block;background:rgba(255,80,80,.12);border:1px solid var(--danger);color:#ffe1e1}
+.submit{width:100%;margin-top:18px;padding:17px;border:0;border-radius:999px;font:inherit;font-size:20px;font-weight:900;color:#fff;cursor:pointer;background:linear-gradient(180deg,#22c55e,#15803d);box-shadow:0 0 24px rgba(34,255,136,.45)}.submit:disabled{opacity:.6}
+.msg{display:none;border-radius:16px;padding:14px;margin-top:14px}.msg.ok{display:block;background:rgba(34,255,136,.14);border:1px solid var(--glow)}.msg.bad{display:block;background:rgba(255,80,80,.12);border:1px solid var(--danger)}
 .filters{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:16px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
-.req{border:1px solid rgba(245,196,81,.45);border-radius:18px;padding:17px;background:rgba(2,20,11,.7)}.req h3{margin:8px 0 4px;color:#fff}.req p{margin:4px 0;color:#dff5e6}
+.req{border:1px solid rgba(245,196,81,.45);border-radius:18px;padding:17px;background:rgba(2,20,11,.7);text-align:start;color:var(--text);font:inherit;width:100%}button.req{cursor:pointer}button.req:hover{border-color:var(--glow)}
+.req h3{margin:8px 0 4px}.req p{margin:4px 0;color:#dff5e6}.avatar{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;background:radial-gradient(circle at 35% 30%,#1b7a43,#052b18);border:2px solid var(--gold);margin-bottom:8px}
 .badge{display:inline-block;background:rgba(245,196,81,.15);border:1px solid var(--gold);color:var(--gold2);font-weight:800;font-size:13px;padding:3px 12px;border-radius:999px}
-.badge.pending{background:rgba(245,196,81,.15)}
-.state{text-align:center;color:var(--muted);padding:34px 12px}.state button{font:inherit;font-weight:800;margin-top:10px;background:transparent;color:var(--glow);border:2px solid var(--glow);border-radius:999px;padding:10px 20px;cursor:pointer}
+.state{text-align:center;color:var(--muted);padding:34px 12px}.state button,.back{font:inherit;font-weight:800;background:transparent;color:var(--glow);border:2px solid var(--glow);border-radius:999px;padding:9px 20px;cursor:pointer;margin-top:10px}
 .spin{width:36px;height:36px;border:4px solid rgba(34,255,136,.2);border-top-color:var(--glow);border-radius:50%;margin:0 auto 12px;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
-.view{display:none}.view.active{display:block}
-.menu a{display:block;color:var(--text);text-decoration:none;padding:15px 6px;border-bottom:1px solid rgba(255,255,255,.12);font-weight:800}
-nav.bottom{position:fixed;bottom:0;left:0;right:0;z-index:50;display:grid;grid-template-columns:repeat(4,1fr);background:rgba(3,23,13,.96);border-top:1.5px solid rgba(34,255,136,.5);box-shadow:0 -6px 26px rgba(34,255,136,.25);backdrop-filter:blur(8px)}
-nav.bottom button{background:none;border:0;color:var(--muted);font:inherit;font-weight:800;padding:10px 4px 12px;cursor:pointer}nav.bottom button .ni{display:block;font-size:22px}nav.bottom button.active{color:var(--gold);text-shadow:0 0 12px rgba(245,196,81,.7)}
+.view{display:none}.view.active{display:block;animation:fade .3s}@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.art{height:170px;border-radius:20px;border:1.5px solid rgba(245,196,81,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-weight:900;color:var(--gold2);text-align:center;padding:10px}
+.art .ai{font-size:56px;filter:drop-shadow(0 0 14px rgba(245,196,81,.8))}
+.a1{background:radial-gradient(circle at 50% 30%,#14532d,#020f08)}.a2{background:radial-gradient(circle at 50% 30%,#7c5a10,#1a1202)}.a3{background:radial-gradient(circle at 50% 30%,#0d5c33,#02140a)}.a4{background:radial-gradient(circle at 50% 30%,#365314,#0a1402)}.a5{background:radial-gradient(circle at 50% 30%,#134e4a,#021210)}.a6{background:radial-gradient(circle at 50% 30%,#713f12,#170d02)}
+.menu a,.menu button.row{display:block;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.12);color:var(--text);text-decoration:none;padding:15px 6px;font:inherit;font-weight:800;cursor:pointer}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:15px 0;border-bottom:1px solid rgba(255,255,255,.12)}
+.switch{width:58px;height:32px;border-radius:999px;border:2px solid var(--gold);background:rgba(2,20,11,.8);cursor:pointer;position:relative;flex:none}.switch::after{content:'';position:absolute;top:3px;inset-inline-start:4px;width:22px;height:22px;border-radius:50%;background:var(--muted);transition:.25s}.switch.on{background:#14532d}.switch.on::after{transform:translateX(-24px);background:var(--glow)}
+#drawer{position:fixed;top:0;bottom:0;inset-inline-start:0;width:min(300px,85vw);z-index:120;background:linear-gradient(180deg,#07301b,#020f08);border-inline-end:1.5px solid rgba(34,255,136,.55);box-shadow:0 0 34px rgba(34,255,136,.3);padding:24px 20px;transform:translateX(110%);transition:transform .35s}#drawer.open{transform:none}
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:110;display:none}#scrim.open{display:block}
+nav.bottom{position:fixed;bottom:0;left:0;right:0;z-index:100;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(3,23,13,.97);border-top:1.5px solid rgba(34,255,136,.5);box-shadow:0 -6px 26px rgba(34,255,136,.25)}
+nav.bottom button{background:none;border:0;color:var(--muted);font:inherit;font-size:13px;font-weight:800;padding:9px 2px 11px;cursor:pointer}nav.bottom .ni{display:block;font-size:21px}nav.bottom button.active{color:var(--gold)}
 @media(max-width:640px){.grid,.filters{grid-template-columns:1fr}.card{padding:18px}}
 </style>
 </head>
 <body>
-<header>
-<div class="crown">👑</div>
-<h1>العزابة الشرفاء</h1>
-<div class="ring">💍</div>
-<div><span class="badge-main">✨ طلبات زواج شرعية باحترام وخصوصية ✨</span></div>
-<p>يا هلا بيك. اكتب طلبك بصورة واضحة ومحترمة، وطلبك بيمشي للمراجعة أول قبل ما يظهر للناس.</p>
-</header>
+<div id="splash"><div class="crown">👑</div><h1>العزابة الشرفاء</h1><div class="ring">💍</div><span class="badge-main">✨ طلبات زواج شرعية باحترام وخصوصية ✨</span></div>
+<div id="scrim" onclick="toggleDrawer(false)"></div>
+<aside id="drawer">
+<div style="text-align:center"><div class="crown" style="font-size:42px">👑</div><b style="color:var(--gold2);font-size:22px">العزابة الشرفاء</b><div>💍</div></div>
+<div class="menu" style="margin-top:18px">
+<button class="row" onclick="go('home')">🏠 الرئيسية</button>
+<button class="row" onclick="go('add')">📝 أضف طلبك</button>
+<button class="row" onclick="go('users')">👥 المستخدمون</button>
+<button class="row" onclick="go('gallery')">🖼️ الصور المميزة</button>
+<button class="row" onclick="go('mine')">📋 طلباتي</button>
+<button class="row" onclick="go('settings')">⚙️ الإعدادات</button>
+<button class="row" onclick="go('about')">ℹ️ حول التطبيق</button>
+</div></aside>
+<header><div class="crown">👑</div><h1>العزابة الشرفاء</h1><div class="ring">💍</div><div><span class="badge-main">✨ طلبات زواج شرعية باحترام وخصوصية ✨</span></div><p>يا هلا بيك. طلبك بيتراجع أول قبل ما يظهر للناس.</p></header>
 <main>
-<div class="view active" id="view-home">
-<section class="card">
-<h2>📝 أضف طلبك</h2>
-<p class="hint">الخانات المعلّمة بـ <b>*</b> مطلوبة. ما تكتب رقم تلفونك أو بيانات حساسة في النبذة.</p>
-<form id="reqForm" novalidate>
-<div class="grid">
+<div class="view active" id="view-home"><section class="card"><h2>🏠 الرئيسية</h2><p class="hint">اختر وين داير تمشي:</p><div class="tiles">
+<button class="tile" onclick="go('add')"><span class="ti">📝</span>أضف طلبك</button>
+<button class="tile" onclick="go('users')"><span class="ti">👥</span>المستخدمون</button>
+<button class="tile" onclick="go('gallery')"><span class="ti">🖼️</span>الصور المميزة</button>
+<button class="tile" onclick="go('settings')"><span class="ti">⚙️</span>الإعدادات</button>
+<button class="tile" onclick="go('about')"><span class="ti">ℹ️</span>حول التطبيق</button>
+<button class="tile" onclick="go('mine')"><span class="ti">📋</span>طلباتي</button>
+</div><p class="hint" id="homeCount" style="margin-top:16px">جارٍ تحميل عدد الطلبات المعتمدة…</p></section></div>
+<div class="view" id="view-add"><section class="card"><h2>📝 أضف طلبك</h2><p class="hint">الخانات المعلّمة بـ <b>*</b> مطلوبة. ما تكتب رقم تلفونك أو بيانات حساسة في النبذة.</p>
+<form id="reqForm" novalidate><div class="grid">
 <div><label for="fType">نوع الطلب <small>*</small></label><div class="field"><select id="fType"><option value="عريس يبحث عن عروسة">عريس يبحث عن عروسة</option><option value="عروسة تبحث عن عريس">عروسة تبحث عن عريس</option></select><span class="ico">💑</span></div></div>
-<div><label for="fName">الاسم أو الكنية <small>*</small></label><div class="field"><input id="fName" maxlength="60" placeholder="مثال: أبو محمد" autocomplete="name"><span class="ico">👤</span></div><div class="err" id="eName">اكتب الاسم أو الكنية (حرفين على الأقل).</div></div>
+<div><label for="fName">الاسم أو الكنية <small>*</small></label><div class="field"><input id="fName" maxlength="60" placeholder="مثال: أبو محمد"><span class="ico">👤</span></div><div class="err" id="eName">اكتب الاسم أو الكنية (حرفين على الأقل).</div></div>
 <div><label for="fAge">العمر <small>*</small></label><div class="field"><input id="fAge" type="number" min="18" max="80" inputmode="numeric" placeholder="مثال: 29"><span class="ico">🎂</span></div><div class="err" id="eAge">العمر لازم يكون بين 18 و80 سنة.</div></div>
 <div><label for="fCity">المدينة <small>*</small></label><div class="field"><input id="fCity" maxlength="60" placeholder="مثال: أم درمان"><span class="ico">📍</span></div><div class="err" id="eCity">اكتب مدينتك.</div></div>
 <div class="full"><label for="fJob">الشغل / المهنة <small>*</small></label><div class="field"><input id="fJob" maxlength="80" placeholder="مثال: معلم، تاجر، مهندس…"><span class="ico">💼</span></div><div class="err" id="eJob">اكتب شغلك أو مهنتك.</div></div>
 <div class="full"><label for="fAbout">نبذة عنك وشروطك <small>*</small></label><div class="field"><textarea id="fAbout" maxlength="600" placeholder="عرّف بنفسك باختصار، واكتب أهم الشروط البتفتش عنها…"></textarea><span class="ico">✍️</span></div><div class="err" id="eAbout">اكتب نبذة واضحة (10 أحرف على الأقل).</div></div>
-</div>
-<button id="submitBtn" class="submit" type="submit">إرسال الطلب 💚</button>
-<div class="msg" id="formMsg" role="status"></div>
-</form>
-</section>
-<section class="card">
-<h2>🌿 الطلبات المعتمدة</h2>
-<p class="hint" id="countHint">دي الطلبات الراجعناها واعتمدناها للنشر.</p>
-<div class="filters">
-<div class="field"><input id="q" type="search" placeholder="ابحث بالمدينة…" aria-label="ابحث بالمدينة"><span class="ico">🔎</span></div>
-<select id="typeFilter" aria-label="تصفية حسب نوع الطلب" style="padding-inline-start:16px"><option value="">كل الأنواع</option><option value="عريس يبحث عن عروسة">عريس يبحث عن عروسة</option><option value="عروسة تبحث عن عريس">عروسة تبحث عن عريس</option></select>
-</div>
-<div id="list"><div class="state"><div class="spin"></div>جارٍ تحميل الطلبات المعتمدة…</div></div>
-</section>
-</div>
-<div class="view" id="view-mine">
-<section class="card"><h2>📋 طلباتي</h2><p class="hint">دي الطلبات الأرسلتها من الجهاز دا، محفوظة محلياً في متصفحك.</p><div id="myList"></div></section>
-</div>
-<div class="view" id="view-about">
-<section class="card"><h2>ℹ️ حول التطبيق</h2><p>«العزابة الشرفاء» منصة سودانية لطلبات الزواج الشرعي باحترام وخصوصية. كل طلب بيتراجع قبل النشر، والطلبات المعتمدة بس هي البتظهر للناس. ما بننشر أرقام تلفونات ولا بيانات حساسة.</p><p>خطواتك: املأ الطلب ← نراجعه ← يظهر بعد الاعتماد إن شاء الله.</p></section>
-</div>
-<div class="view" id="view-menu">
-<section class="card menu"><h2>☰ القائمة</h2>
-<a href="#" onclick="showView('home');return false">🏠 الرئيسية — أضف طلبك وشوف المعتمد</a>
-<a href="#" onclick="showView('mine');return false">📋 طلباتي من الجهاز دا</a>
-<a href="#" onclick="showView('about');return false">ℹ️ حول التطبيق</a>
-<a href="admin.html">🛠️ لوحة التحكم (للمشرف)</a>
-</section>
-</div>
+</div><button id="submitBtn" class="submit" type="submit">إرسال الطلب 💚</button><div class="msg" id="formMsg" role="status"></div></form></section></div>
+<div class="view" id="view-users"><section class="card"><h2>👥 المستخدمون</h2><p class="hint" id="countHint">دي الطلبات المعتمدة بس. اضغط على أي مستخدم لعرض ملفه.</p>
+<div class="filters"><div class="field"><input id="q" type="search" placeholder="ابحث بالمدينة…"><span class="ico">🔎</span></div>
+<select id="typeFilter" style="padding-inline-start:16px"><option value="">كل الأنواع</option><option value="عريس يبحث عن عروسة">عريس يبحث عن عروسة</option><option value="عروسة تبحث عن عريس">عروسة تبحث عن عريس</option></select></div>
+<div id="list"><div class="state"><div class="spin"></div>جارٍ تحميل الطلبات المعتمدة…</div></div></section></div>
+<div class="view" id="view-profile"><section class="card"><button class="back" onclick="go('users')">→ رجوع للمستخدمين</button><div id="profileBox" style="margin-top:16px"></div></section></div>
+<div class="view" id="view-gallery"><section class="card"><h2>🖼️ الصور المميزة</h2><p class="hint">لوحات رمزية من هوية التطبيق — بدون صور أشخاص.</p><div class="gallery">
+<div class="art a1"><span class="ai">👑</span>تاج الشرفاء</div><div class="art a2"><span class="ai">💍</span>خاتم الحلال</div><div class="art a3"><span class="ai">🌿</span>سكينة ومودة</div><div class="art a4"><span class="ai">🕌</span>زواج شرعي</div><div class="art a5"><span class="ai">✨</span>بداية مباركة</div><div class="art a6"><span class="ai">💚</span>احترام وخصوصية</div>
+</div></section></div>
+<div class="view" id="view-mine"><section class="card"><h2>📋 طلباتي</h2><p class="hint">طلباتك المرسلة من الجهاز دا، محفوظة محلياً في متصفحك.</p><div id="myList"></div></section></div>
+<div class="view" id="view-notifications"><section class="card"><h2>🔔 إشعارات</h2><div id="notifBox"></div></section></div>
+<div class="view" id="view-more"><section class="card menu"><h2>⋯ المزيد</h2>
+<button class="row" onclick="go('gallery')">🖼️ الصور المميزة</button><button class="row" onclick="go('settings')">⚙️ الإعدادات</button><button class="row" onclick="go('about')">ℹ️ حول التطبيق</button><a href="admin.html">🛠️ لوحة التحكم (للمشرف)</a></section></div>
+<div class="view" id="view-settings"><section class="card"><h2>⚙️ الإعدادات</h2>
+<div class="setrow"><div><b>خط كبير</b><br><small class="hint">تكبير خط التطبيق لراحة العين</small></div><button class="switch" id="swBig" aria-label="خط كبير" onclick="toggleSetting('big')"></button></div>
+<div class="setrow"><div><b>توهج هادئ</b><br><small class="hint">تقليل توهج البطاقات والأزرار</small></div><button class="switch" id="swCalm" aria-label="توهج هادئ" onclick="toggleSetting('calm')"></button></div>
+<div class="setrow"><div><b>تنبيهات داخل التطبيق</b><br><small class="hint">إظهار تنبيه عند إرسال طلبك</small></div><button class="switch" id="swNotif" aria-label="تنبيهات" onclick="toggleSetting('notif')"></button></div>
+<p class="hint" style="margin-top:14px">الإعدادات بتتحفظ في جهازك بس.</p></section></div>
+<div class="view" id="view-about"><section class="card"><h2>ℹ️ حول التطبيق</h2><p>«العزابة الشرفاء» منصة سودانية لطلبات الزواج الشرعي باحترام وخصوصية.</p><h3 style="color:var(--gold2)">مميزات التطبيق</h3><ul><li>✅ مراجعة كل طلب قبل النشر — المعتمد بس بيظهر</li><li>🔒 ما بننشر أرقام تلفونات ولا بيانات حساسة</li><li>🔎 بحث بالمدينة وتصفية حسب نوع الطلب</li><li>📋 «طلباتي» بتوريك طلباتك من جهازك وحالتها</li><li>📱 تصميم خفيف وسريع ومناسب للتلفون</li></ul><p>خطواتك: املأ الطلب ← نراجعه ← يظهر بعد الاعتماد إن شاء الله.</p></section></div>
 </main>
 <nav class="bottom">
-<button data-view="about" onclick="showView('about')"><span class="ni">ℹ️</span>حول التطبيق</button>
-<button data-view="home" class="active" onclick="showView('home')"><span class="ni">🏠</span>الرئيسية</button>
-<button data-view="mine" onclick="showView('mine')"><span class="ni">📋</span>طلباتي</button>
-<button data-view="menu" onclick="showView('menu')"><span class="ni">☰</span>القائمة</button>
+<button data-nav="menu" onclick="toggleDrawer(true)"><span class="ni">☰</span>القائمة</button>
+<button data-nav="mine" onclick="go('mine')"><span class="ni">📋</span>طلباتي</button>
+<button data-nav="home" class="active" onclick="go('home')"><span class="ni">🏠</span>الرئيسية</button>
+<button data-nav="notifications" onclick="go('notifications')"><span class="ni">🔔</span>إشعارات</button>
+<button data-nav="more" onclick="go('more')"><span class="ni">⋯</span>المزيد</button>
 </nav>
 <script>
 const SUPABASE_URL='https://cwlyidjknrxxjvripjuf.supabase.co';
@@ -105,7 +113,9 @@ const SUPABASE_KEY='sb_publishable_R4FAs8Rs3Fz6gC_TllBv8Q_R10Z88cz';
 const HEADERS={'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Content-Type':'application/json'};
 const $=id=>document.getElementById(id);let items=[];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function showView(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+v));document.querySelectorAll('nav.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));if(v==='mine')renderMine();window.scrollTo({top:0,behavior:'smooth'});}
+setTimeout(()=>$('splash').classList.add('hide'),1800);
+function toggleDrawer(open){$('drawer').classList.toggle('open',open);$('scrim').classList.toggle('open',open);}
+function go(v){toggleDrawer(false);document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+v));document.querySelectorAll('nav.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.nav===v));if(v==='mine')renderMine();if(v==='notifications')renderNotifs();window.scrollTo({top:0,behavior:'smooth'});}
 async function fetchTimeout(url,opts={},ms=15000){const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),ms);try{return await fetch(url,{...opts,signal:ctl.signal});}finally{clearTimeout(t);}}
 async function load(){
  $('list').innerHTML='<div class="state"><div class="spin"></div>جارٍ تحميل الطلبات المعتمدة…</div>';
@@ -113,25 +123,32 @@ async function load(){
   const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/marriage_requests?select=id,type,name,age,city,job,about,status,created_at&status=eq.approved&order=created_at.desc',{headers:HEADERS});
   if(!r.ok)throw new Error('HTTP '+r.status);
   items=await r.json();render();
- }catch(e){$('countHint').textContent='حدث خطأ أثناء التحميل.';$('list').innerHTML='<div class="state">⚠️ ما قدرنا نحمّل الطلبات هسي. اتأكد من النت وحاول تاني.<br><button type="button" onclick="load()">إعادة المحاولة</button></div>';}
+  $('homeCount').textContent=items.length?('🌿 الطلبات المعتمدة المنشورة هسي: '+items.length):'🌿 لسه ما في طلبات معتمدة منشورة — كن أول من يرسل طلبه.';
+ }catch(e){$('countHint').textContent='حدث خطأ أثناء التحميل.';$('homeCount').textContent='ما قدرنا نحمّل الطلبات هسي.';$('list').innerHTML='<div class="state">⚠️ ما قدرنا نحمّل الطلبات هسي. اتأكد من النت وحاول تاني.<br><button type="button" onclick="load()">إعادة المحاولة</button></div>';}
 }
-function card(x,extra=''){return '<article class="req"><span class="badge">'+esc(x.type)+'</span> '+extra+'<h3>'+esc(x.name)+' — '+esc(x.age)+' سنة</h3><p>📍 '+esc(x.city)+'</p><p>💼 '+esc(x.job)+'</p><p>'+esc(x.about)+'</p></article>';}
+function userCard(x,i){return '<button class="req" onclick="openProfile('+i+')"><div class="avatar">'+(String(x.type).includes('عروسة تبحث')?'🧕':'🤵')+'</div><span class="badge">'+esc(x.type)+'</span><h3>'+esc(x.name)+' — '+esc(x.age)+' سنة</h3><p>📍 '+esc(x.city)+'</p><p>💼 '+esc(x.job)+'</p><p style="color:var(--gold2);font-weight:800">عرض الملف ←</p></button>';}
 function render(){
  const s=$('q').value.trim(),t=$('typeFilter').value;
- const f=items.filter(x=>(!t||x.type===t)&&(!s||String(x.city||'').includes(s)));
- $('countHint').textContent=items.length?('عدد الطلبات المعتمدة: '+items.length+(f.length!==items.length?' — الظاهرة بعد التصفية: '+f.length:'')):'لسه ما في طلبات معتمدة منشورة.';
- $('list').innerHTML=f.length?'<div class="cards">'+f.map(x=>card(x)).join('')+'</div>'
-  :'<div class="state">'+(items.length?'ما لقينا طلبات مطابقة لبحثك. جرّب مدينة تانية أو غيّر نوع الطلب.':'لسه ما في طلبات معتمدة. كن أول من يرسل طلبه، وبعد المراجعة حيظهر هنا إن شاء الله.')+'</div>';
+ const f=items.map((x,i)=>({...x,_i:i})).filter(x=>(!t||x.type===t)&&(!s||String(x.city||'').includes(s)));
+ $('countHint').textContent=items.length?('عدد المستخدمين المعتمدين: '+items.length+(f.length!==items.length?' — الظاهرين: '+f.length:'')):'لسه ما في مستخدمين معتمدين.';
+ $('list').innerHTML=f.length?'<div class="cards">'+f.map(x=>userCard(x,x._i)).join('')+'</div>'
+  :'<div class="state">'+(items.length?'ما لقينا نتائج مطابقة لبحثك.':'لسه القائمة فارغة — ما في طلبات معتمدة بعد. أول ما نعتمد طلبات حتظهر هنا.')+'</div>';
 }
+function openProfile(i){const x=items[i];if(!x)return;
+ $('profileBox').innerHTML='<div style="text-align:center"><div class="avatar" style="width:96px;height:96px;font-size:48px;margin:0 auto 10px">'+(String(x.type).includes('عروسة تبحث')?'🧕':'🤵')+'</div><span class="badge">'+esc(x.type)+'</span><h2 style="margin-top:10px">'+esc(x.name)+'</h2></div><p>🎂 العمر: <b>'+esc(x.age)+' سنة</b></p><p>📍 المدينة: <b>'+esc(x.city)+'</b></p><p>💼 الشغل: <b>'+esc(x.job)+'</b></p><p>✍️ النبذة والشروط:</p><p style="background:rgba(2,20,11,.7);border:1px solid rgba(245,196,81,.4);border-radius:16px;padding:16px">'+esc(x.about)+'</p><p class="hint">لحماية الخصوصية ما بنعرض بيانات تواصل. التواصل بيكون عبر إدارة التطبيق بالطريقة الشرعية.</p>';
+ go('profile');}
 function myRequests(){try{return JSON.parse(localStorage.getItem('myRequests')||'[]');}catch(e){return[];}}
-function renderMine(){
- const mine=myRequests();
- $('myList').innerHTML=mine.length?'<div class="cards">'+mine.map(x=>card(x,'<span class="badge pending">⏳ قيد المراجعة</span>')).join('')+'</div>'
-  :'<div class="state">لسه ما أرسلت أي طلب من الجهاز دا. امشِ للرئيسية واملأ طلبك.</div>';
-}
+function renderMine(){const mine=myRequests();
+ $('myList').innerHTML=mine.length?'<div class="cards">'+mine.map(x=>'<article class="req"><span class="badge">'+esc(x.type)+'</span> <span class="badge">⏳ قيد المراجعة</span><h3>'+esc(x.name)+' — '+esc(x.age)+' سنة</h3><p>📍 '+esc(x.city)+'</p><p>💼 '+esc(x.job)+'</p><p>'+esc(x.about)+'</p></article>').join('')+'</div>'
+ :'<div class="state">لسه ما أرسلت أي طلب من الجهاز دا.<br><button type="button" onclick="go(\'add\')">أضف طلبك</button></div>';}
+function renderNotifs(){const mine=myRequests();
+ $('notifBox').innerHTML=mine.length?mine.map(x=>'<p>🔔 طلبك باسم <b>'+esc(x.name)+'</b> وصلنا وهو <b>قيد المراجعة</b>. حيظهر في المستخدمين بعد اعتماده إن شاء الله.</p>').join('')
+ :'<div class="state">ما عندك إشعارات هسي. لما ترسل طلبك حيظهر تنبيه هنا.</div>';}
+function settings(){try{return JSON.parse(localStorage.getItem('appSettings')||'{"notif":true}');}catch(e){return{notif:true};}}
+function applySettings(){const s=settings();document.body.classList.toggle('big',!!s.big);document.body.classList.toggle('calm',!!s.calm);$('swBig').classList.toggle('on',!!s.big);$('swCalm').classList.toggle('on',!!s.calm);$('swNotif').classList.toggle('on',!!s.notif);}
+function toggleSetting(k){const s=settings();s[k]=!s[k];localStorage.setItem('appSettings',JSON.stringify(s));applySettings();}
 function check(id,errId,ok){$(id).classList.toggle('invalid',!ok);$(errId).style.display=ok?'none':'block';return ok;}
-$('reqForm').addEventListener('submit',async ev=>{
- ev.preventDefault();
+$('reqForm').addEventListener('submit',async ev=>{ev.preventDefault();
  const data={type:$('fType').value,name:$('fName').value.trim(),age:Number($('fAge').value),city:$('fCity').value.trim(),job:$('fJob').value.trim(),about:$('fAbout').value.trim()};
  const ok=[check('fName','eName',data.name.length>=2),check('fAge','eAge',Number.isInteger(data.age)&&data.age>=18&&data.age<=80),check('fCity','eCity',data.city.length>=2),check('fJob','eJob',data.job.length>=2),check('fAbout','eAbout',data.about.length>=10)].every(Boolean);
  const msg=$('formMsg');
@@ -142,11 +159,10 @@ $('reqForm').addEventListener('submit',async ev=>{
   if(!r.ok)throw new Error('HTTP '+r.status);
   const mine=myRequests();mine.unshift({...data,status:'pending',sent_at:new Date().toISOString()});localStorage.setItem('myRequests',JSON.stringify(mine));
   ev.target.reset();
-  msg.className='msg ok';msg.textContent='✅ وصلنا طلبك، جزاك الله خير. طلبك هسي قيد المراجعة، وحيظهر في الطلبات المعتمدة بعد اعتماده إن شاء الله. تقدر تشوفه في «طلباتي» تحت.';
+  msg.className='msg ok';msg.textContent='✅ وصلنا طلبك، جزاك الله خير. طلبك هسي قيد المراجعة، وحيظهر في «المستخدمون» بعد اعتماده إن شاء الله. شوفه في «طلباتي» تحت.';
  }catch(e){msg.className='msg bad';msg.textContent='⚠️ ما قدرنا نرسل طلبك هسي. اتأكد من النت وحاول مرة تانية، وبياناتك لسه موجودة في النموذج.';}
- finally{btn.disabled=false;btn.textContent='إرسال الطلب 💚';}
-});
-$('q').addEventListener('input',render);$('typeFilter').addEventListener('change',render);load();
+ finally{btn.disabled=false;btn.textContent='إرسال الطلب 💚';}});
+$('q').addEventListener('input',render);$('typeFilter').addEventListener('change',render);applySettings();load();
 </script>
 </body>
 </html>
