@@ -649,5 +649,146 @@ renderAuth=function(){_renderAuth();renderVerifStatus();
  const box=$('authBox');
  if(box&&myProfile&&myProfile.is_verified&&session)box.insertAdjacentHTML('afterbegin','<p><span class="badge">✓ موثّق</span></p>');};
 </script>
+
+<script>
+/* طلب التوثيق بالمستندات + اللايفات الأونلاين */
+(function(){
+ const form=$('verifForm');
+ if(form){const box=form.parentElement;
+  box.innerHTML=`<hr style="border-color:rgba(245,196,81,.35);margin:22px 0">
+  <h3 style="color:var(--gold2)">✓ طلب التوثيق</h3>
+  <p class="hint">قدّم مستندك وصورة لوجهك وبياناتك لطلب التوثيق. المستندات حساسة وبتتخزن في مخزن خاص ما بيظهر للعامة، والإدارة بتراجعها من Supabase. علامة <b>✓ موثّق</b> حتظهر جنب اسمك بعد الاعتماد.</p>
+  <div id="verifStatus"></div>
+  <form id="verifForm2"><div class="grid">
+  <div><label>الاسم الكامل *</label><div class="field"><input id="vFull" maxlength="80" placeholder="اسمك الكامل"><span class="ico">👤</span></div></div>
+  <div><label>تاريخ الميلاد *</label><input id="vBirth" type="date" style="padding-inline-start:16px"></div>
+  <div><label>المدينة *</label><div class="field"><input id="vCity" maxlength="60" placeholder="مدينتك"><span class="ico">📍</span></div></div>
+  <div><label>رقم الهاتف *</label><div class="field"><input id="vPhone" type="tel" placeholder="+2499xxxxxxxx" dir="ltr" style="text-align:left"><span class="ico">📱</span></div></div>
+  <div><label>🪪 مستند الهوية (صورة) *</label><input id="vIdDoc" type="file" accept="image/*" style="padding-inline-start:16px"></div>
+  <div><label>🤳 صورة وجه واضحة *</label><input id="vFace" type="file" accept="image/*" style="padding-inline-start:16px"></div>
+  </div><button class="submit" type="submit">إرسال طلب التوثيق ✓</button><div class="msg" id="verifMsg"></div></form>`;
+  $('verifForm2').addEventListener('submit',submitVerificationDocs);
+ }
+ document.querySelectorAll('#view-settings .setrow small').forEach(el=>{if(el.textContent.includes('مدفوعة'))el.textContent='قدّم مستندك وصورة وجهك لطلب التوثيق';});
+ renderVerifStatus();
+})();
+renderVerifStatus=async function(){const el=$('verifStatus');if(!el)return;
+ if(myProfile&&myProfile.is_verified){el.innerHTML='<p><span class="badge">✓ حسابك موثّق</span></p>';return;}
+ if(!session||!session.user){el.innerHTML='<p class="hint">سجّل دخولك أول عشان تقدّم طلب التوثيق.</p>';return;}
+ try{const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/verification_requests?select=status,created_at&user_id=eq.'+session.user.id+'&order=created_at.desc&limit=1',{headers:authHeaders()});
+  const rows=r.ok?await r.json():[];
+  el.innerHTML=rows.length?'<p>حالة آخر طلب توثيق: <span class="badge">'+esc(rows[0].status==='pending'?'⏳ قيد المراجعة':rows[0].status==='approved'?'✓ معتمد':'مرفوض')+'</span></p>':'';
+ }catch(e){}};
+async function uploadPrivate(file,kind){
+ if(!file)throw new Error('اختر الملف');
+ if(!file.type.startsWith('image/'))throw new Error('الملف لازم يكون صورة');
+ if(file.size>5*1024*1024)throw new Error('الصورة أكبر من ٥ ميجا');
+ const path=session.user.id+'/'+kind+'-'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+ const r=await fetchTimeout(SUPABASE_URL+'/storage/v1/object/verification-docs/'+path,{method:'POST',headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+session.access_token,'Content-Type':file.type,'x-upsert':'false'},body:file},30000);
+ if(!r.ok)throw new Error('رفع الملف فشل HTTP '+r.status);
+ return path;}
+async function submitVerificationDocs(ev){ev.preventDefault();const msg=$('verifMsg');
+ if(!session||!session.user){msg.className='msg bad';msg.textContent='سجّل دخولك أول عشان تقدّم طلب التوثيق.';return;}
+ const full=$('vFull').value.trim(),birth=$('vBirth').value,city=$('vCity').value.trim(),phone=$('vPhone').value.trim();
+ const idFile=$('vIdDoc').files[0],faceFile=$('vFace').files[0];
+ if(full.length<5||!birth||city.length<2||phone.length<9||!idFile||!faceFile){msg.className='msg bad';msg.textContent='كمل كل البيانات وارفع مستند الهوية وصورة الوجه.';return;}
+ msg.className='msg ok';msg.textContent='جارٍ رفع مستنداتك بأمان…';
+ try{
+  const idPath=await uploadPrivate(idFile,'id-document');
+  const facePath=await uploadPrivate(faceFile,'face-photo');
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/verification_requests',{method:'POST',headers:{...authHeaders(),'Prefer':'return=minimal'},body:JSON.stringify({user_id:session.user.id,display_name:myName(),full_name:full,birth_date:birth,city,phone,reason:'طلب توثيق بالمستندات',id_document_path:idPath,face_photo_path:facePath,status:'pending'})});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  ev.target.reset();msg.className='msg ok';msg.textContent='✅ وصل طلب التوثيق ومستنداتك، وهو قيد المراجعة.';renderVerifStatus();
+ }catch(e){msg.className='msg bad';msg.textContent='⚠️ ما قدرنا نرسل طلب التوثيق: '+e.message;}
+}
+/* اللايفات الأونلاين */
+let lives=[],currentLive=null,liveTimer=null;
+(function(){
+ const tiles=document.querySelector('.tiles');
+ const t=document.createElement('button');t.className='tile';t.innerHTML='<span class="ti">🔴</span>اللايفات الأونلاين';t.onclick=()=>go('live');tiles.insertBefore(t,tiles.firstChild);
+ const dm=document.querySelector('#drawer .menu');
+ const b=document.createElement('button');b.className='row';b.textContent='🔴 اللايفات الأونلاين';b.onclick=()=>go('live');dm.insertBefore(b,dm.firstChild);
+ const main=document.querySelector('main');
+ const lv=document.createElement('div');lv.className='view';lv.id='view-live';
+ lv.innerHTML=`<section class="card"><h2>🔴 اللايفات الأونلاين</h2><p class="hint">اللايفات النشطة الآن. افتح لايفك أو ادخل لايفاً شغالاً ودردش مع الناس باحترام.</p>
+ <p class="hint">📹 ملاحظة: البث المرئي بالكاميرا يحتاج ربط مزود بث WebRTC (مثل Agora أو LiveKit) ومفاتيحه، وهو لسه ما مربوط. غرفة اللايف والدردشة شغالة، وتفعيل الكاميرا حيتم بعد ربط المزود.</p>
+ <form id="liveForm"><div class="field"><input id="liveTitle" maxlength="90" placeholder="عنوان اللايف…"><span class="ico">🔴</span></div>
+ <button class="submit" type="submit">فتح لايف 🔴</button><div class="msg" id="liveMsg"></div></form></section>
+ <section class="card"><h2>النشطة الآن</h2><div id="liveList"><div class="state"><div class="spin"></div>جارٍ تحميل اللايفات…</div></div></section>`;
+ main.appendChild(lv);
+ const rv=document.createElement('div');rv.className='view';rv.id='view-live-room';
+ rv.innerHTML=`<section class="card"><button class="back" onclick="go('live')">→ رجوع للايفات</button>
+ <h2 id="liveRoomTitle" style="margin-top:14px">🔴 لايف</h2>
+ <div class="art a1" style="height:220px;margin:14px 0"><span class="ai">📹</span><span>غرفة اللايف جاهزة<br>تفعيل الكاميرا يحتاج ربط مزود بث WebRTC (Agora/LiveKit)</span></div>
+ <div id="liveEndBox"></div>
+ <h3 style="color:var(--gold2)">💬 دردشة اللايف</h3>
+ <div id="liveChat" class="chatbox"><div class="state"><div class="spin"></div>جارٍ تحميل الرسائل…</div></div>
+ <form id="liveChatForm" class="chatrow"><input id="liveChatText" maxlength="500" placeholder="اكتب في دردشة اللايف باحترام…" style="padding-inline-start:16px"><button type="submit">إرسال</button></form>
+ <div class="msg" id="liveChatMsg"></div></section>`;
+ main.appendChild(rv);
+ $('liveForm').addEventListener('submit',startLive);
+ $('liveChatForm').addEventListener('submit',sendLiveMessage);
+})();
+const _goLive=go;
+go=function(v){if(v!=='live-room'&&liveTimer){clearInterval(liveTimer);liveTimer=null;}_goLive(v);if(v==='live')loadLives();};
+async function loadLives(){
+ $('liveList').innerHTML='<div class="state"><div class="spin"></div>جارٍ تحميل اللايفات…</div>';
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/live_streams?select=id,host_id,host_name,title,status,started_at&status=eq.live&order=started_at.desc',{headers:authHeaders()});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  lives=await r.json();
+  $('liveList').innerHTML=lives.length?'<div class="cards">'+lives.map((s,i)=>'<article class="req"><span class="badge">🔴 مباشر الآن</span><h3>'+esc(s.title)+'</h3><p>🎙️ '+esc(s.host_name)+'</p><p class="hint">بدأ: '+esc(String(s.started_at||'').slice(0,16).replace('T',' '))+'</p><button class="back" onclick="openLive('+i+')">دخول اللايف 🔴</button></article>').join('')+'</div>'
+   :'<div class="state">لسه ما في لايفات نشطة الآن. افتح أول لايف 🔴</div>';
+ }catch(e){$('liveList').innerHTML='<div class="state">⚠️ ما قدرنا نحمّل اللايفات هسي.<br><button type="button" onclick="loadLives()">إعادة المحاولة</button></div>';}
+}
+async function startLive(ev){ev.preventDefault();const msg=$('liveMsg'),title=$('liveTitle').value.trim();
+ if(!session||!session.user){msg.className='msg bad';msg.textContent='سجّل دخولك أول عشان تفتح لايف.';go('account');return;}
+ if(title.length<3){msg.className='msg bad';msg.textContent='اكتب عنواناً واضحاً للايف.';return;}
+ if(hasBad(title)){msg.className='msg bad';msg.textContent='عنوان اللايف فيه كلام ما مناسب.';return;}
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/live_streams',{method:'POST',headers:{...authHeaders(),'Prefer':'return=representation'},body:JSON.stringify({host_id:session.user.id,host_name:myName(),title,status:'live'})});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const rows=await r.json();currentLive=rows[0];
+  $('liveTitle').value='';msg.className='msg ok';msg.textContent='✅ فتحت اللايف. غرفة اللايف والدردشة جاهزة.';
+  enterLiveRoom();
+ }catch(e){msg.className='msg bad';msg.textContent='⚠️ ما قدرنا نفتح اللايف هسي.';}
+}
+function openLive(i){currentLive=lives[i];if(currentLive)enterLiveRoom();}
+function enterLiveRoom(){
+ $('liveRoomTitle').textContent='🔴 '+currentLive.title+' — '+currentLive.host_name;
+ $('liveEndBox').innerHTML=session&&session.user&&currentLive.host_id===session.user.id?'<button class="back" onclick="endLive()">⏹️ إنهاء اللايف</button>':'';
+ go('live-room');loadLiveMessages(true);
+ if(liveTimer)clearInterval(liveTimer);
+ liveTimer=setInterval(()=>{if(document.getElementById('view-live-room').classList.contains('active'))loadLiveMessages(false);},5000);
+}
+async function endLive(){if(!currentLive||!confirm('تنهي اللايف؟'))return;
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/live_streams?id=eq.'+currentLive.id,{method:'PATCH',headers:{...authHeaders(),'Prefer':'return=minimal'},body:JSON.stringify({status:'ended',ended_at:new Date().toISOString()})});
+  if(!r.ok)throw new Error();
+  currentLive=null;go('live');
+ }catch(e){alert('ما قدرنا ننهي اللايف هسي.');}
+}
+async function loadLiveMessages(first){if(!currentLive)return;
+ if(first)$('liveChat').innerHTML='<div class="state"><div class="spin"></div>جارٍ تحميل الرسائل…</div>';
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/live_messages?select=id,sender_name,message,created_at&stream_id=eq.'+currentLive.id+'&order=created_at.asc&limit=200',{headers:authHeaders()});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const msgs=await r.json();
+  $('liveChat').innerHTML=msgs.length?msgs.map(m=>'<div class="bubble"><b>'+esc(m.sender_name)+'</b><div>'+esc(m.message)+'</div><small>'+esc(String(m.created_at||'').slice(0,16).replace('T',' '))+'</small></div>').join('')
+   :'<div class="state">لسه ما في رسائل في اللايف دا. ابدأ بالسلام 🌿</div>';
+  $('liveChat').scrollTop=$('liveChat').scrollHeight;
+ }catch(e){if(first)$('liveChat').innerHTML='<div class="state">⚠️ ما قدرنا نحمّل دردشة اللايف هسي.</div>';}
+}
+async function sendLiveMessage(ev){ev.preventDefault();const msg=$('liveChatMsg'),text=$('liveChatText').value.trim();
+ if(!session||!session.user){msg.className='msg bad';msg.textContent='سجّل دخولك عشان تدردش في اللايف.';return;}
+ if(!text)return;
+ if(hasBad(text)){msg.className='msg bad';msg.textContent='🌿 رسالتك فيها كلام ما مناسب. عدّلها باحترام.';return;}
+ try{
+  const r=await fetchTimeout(SUPABASE_URL+'/rest/v1/live_messages',{method:'POST',headers:{...authHeaders(),'Prefer':'return=minimal'},body:JSON.stringify({stream_id:currentLive.id,sender_id:session.user.id,sender_name:myName(),message:text})});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  $('liveChatText').value='';msg.className='msg';msg.textContent='';loadLiveMessages(false);
+ }catch(e){msg.className='msg bad';msg.textContent='⚠️ ما قدرنا نرسل رسالتك هسي.';}
+}
+</script>
 </body>
 </html>
