@@ -1093,5 +1093,21 @@ function iconFor(text){
  new MutationObserver(()=>fixAvatars()).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
+
+<script>
+/* طلب التوثيق في إعدادات البروفايل بعد الدخول فقط */
+function syncVerificationVisibility(){
+ const loggedIn=!!(session&&session.user);
+ const form=$('verifForm2');
+ const box=form?form.parentElement:null;
+ if(box)box.style.display=loggedIn?'':'none';
+ document.querySelectorAll('#view-settings .setrow').forEach(row=>{
+  if(row.textContent.includes('توثيق الحساب'))row.style.display=loggedIn?'':'none';});
+ if(loggedIn)renderVerifStatus();
+}
+const _renderAuthVerif=renderAuth;
+renderAuth=function(){_renderAuthVerif();syncVerificationVisibility();};
+syncVerificationVisibility();
+</script>
 </body>
 </html>
